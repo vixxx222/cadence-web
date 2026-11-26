@@ -687,7 +687,12 @@
   async function refreshExt(){
     if(offlineNow()){ extFromMirror(); render(); return; }
     try{
-      var t=await SB.from("tasks").select("*").eq("status","open").order("id",{ascending:false}).limit(300);
+      // ranked first, so today's list always loads even with hundreds of open
+      // tasks behind it (the limit cuts from the unranked tail)
+      var t=await SB.from("tasks").select("*").eq("status","open")
+        .order("priority",{ascending:true, nullsFirst:false}).order("id",{ascending:false}).limit(300);
+      if(t.error && /priority/i.test(t.error.message||""))
+        t=await SB.from("tasks").select("*").eq("status","open").order("id",{ascending:false}).limit(300);
       if(!t.error){ TASKS=t.data||[]; MIRROR.tasks=TASKS.slice(); }
     }catch(e){}
     if(FROG_OK){
@@ -792,7 +797,8 @@
   function frogToday(){ var k=dayKey(); return FROGS.filter(function(f){ return f.day===k; })[0]||null; }
   // What the card offers when you're not on anything: the scheduled block,
   // else the frog, else the top of the list.
-  function isBreak(b){ return b.kind==="break" || /^(breakfast|lunch|dinner|meal)\b/i.test(stripLead(b.title)); }
+  // meals, private and holiday blocks get no Start button, whatever kind the schedule gave them
+  function isBreak(b){ return b.kind==="break" || /\b(breakfast|lunch|dinner|meal|personal|thanksgiving|christmas|holiday)\b/i.test(stripLead(b.title)); }
   function suggestion(now){
     var b=PLAN_OK ? planNow(now) : null;
     if(b) return {kind:isBreak(b)?"break":"plan", title:stripLead(b.title), block:b, frog:b.kind==="frog"};
@@ -915,7 +921,7 @@
   function renderTasks(){
     var box=$("taskList"); box.innerHTML="";
     var list=sortedTasks(), s=status(), mins=minutesByTask(), f=frogToday();
-    $("taskCount").textContent = list.length ? (list.length+" open") : "";
+    $("taskCount").textContent = list.length ? (list.length+(list.length>=300?"+":"")+" open") : "";   // the load stops at 300
     if(f && !f.done){
       box.appendChild(el("div","grp","Today's frog"));
       var ft=list.filter(function(t){ return sameTitle(t.name, f.title); })[0];
