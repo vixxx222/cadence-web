@@ -1,3 +1,6 @@
+<!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0D12">
@@ -6,12 +9,21 @@
 <meta name="apple-mobile-web-app-title" content="Limitless">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="color-scheme" content="dark light">
 <title>Limitless</title>
 <style>
   :root{
     --bg:#0B0D12; --chrome:#0E1118; --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.18);
     --ink:#E9ECF4; --muted:#98A0B3; --faint:#5C6577;
     --accent:#35E0C6; --accent-ink:#06131A; --amber:#E8A33D;
+    --scrim:rgba(4,6,10,.72); --btn:rgba(255,255,255,.05); --fbg:rgba(14,17,24,.82);
+  }
+  /* the bar follows the task pane's theme (it reports it through cadenceTheme()) */
+  :root[data-theme="light"]{
+    --bg:#F6F5F2; --chrome:#FFFFFF; --line:#E2DFD7; --line2:#B9B4A8;
+    --ink:#1B1F27; --muted:#4F5664; --faint:#5A6170;
+    --accent:#0A7265; --accent-ink:#FFFFFF;
+    --scrim:rgba(20,22,26,.40); --btn:rgba(0,0,0,.04); --fbg:rgba(255,255,255,.9);
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overscroll-behavior:none}
@@ -22,13 +34,13 @@
   .bar{flex:0 0 auto;background:var(--chrome);border-bottom:1px solid var(--line);
        padding:calc(env(safe-area-inset-top) + 6px) 14px 6px;
        display:flex;align-items:center;gap:10px}
-  .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.24em;font-size:11.5px;flex:0 0 auto}
-  .brand i{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.24em;font-size:12px;flex:0 0 auto}
+  .brand i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
   .spacer{flex:1}
   /* one sound button: shows what's playing; opens the mixer over the tasks */
-  .sndbtn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:12px;font-weight:600;
-          color:var(--muted);background:none;border:1px solid var(--line2);border-radius:999px;
-          padding:4px 12px;white-space:nowrap;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+  .sndbtn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;font-weight:600;
+          color:var(--muted);background:none;border:1px solid var(--line2);border-radius:999px;min-height:32px;
+          padding:4px 14px;white-space:nowrap;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis}
   .sndbtn:hover{color:var(--ink);border-color:var(--accent)}
   .sndbtn.playing{color:var(--accent);border-color:var(--accent)}
   .sndbtn.open{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -40,20 +52,27 @@
   .sndbtn .eq span:nth-child(3){height:7px;animation-delay:.3s}
   @keyframes eq{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
   @media (prefers-reduced-motion: reduce){ .sndbtn .eq span{animation:none} }
-  .gear{background:none;border:none;color:var(--muted);padding:4px;cursor:pointer;flex:0 0 auto}
+  .gear{background:none;border:none;color:var(--muted);padding:7px;min-width:32px;min-height:32px;cursor:pointer;flex:0 0 auto}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .gear:hover{color:var(--accent)}
 
   /* compact window or phone: no bar at all, just the task card. One faint
      button in the corner opens settings (or closes the mixer). */
-  .fbtn{display:none;position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 8px);right:10px;
-        font:inherit;font-size:12px;font-weight:600;color:var(--muted);background:rgba(14,17,24,.7);
-        border:1px solid var(--line);border-radius:999px;padding:3px 11px;cursor:pointer;opacity:.55}
-  .fbtn:hover,.fbtn.open{opacity:1;color:var(--ink)}
+  .fbtn{display:none;position:fixed;z-index:30;top:calc(env(safe-area-inset-top) + 6px);right:8px;
+        font:inherit;font-size:13px;font-weight:600;color:var(--muted);background:var(--fbg);
+        border:1px solid var(--line2);border-radius:999px;min-width:44px;min-height:44px;padding:0 12px;cursor:pointer}
+  @media (pointer:fine){ .fbtn{min-width:36px;min-height:30px} }
+  .fbtn:hover,.fbtn.open{color:var(--ink)}
   .fbtn.open{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   @media (max-width:759px), (max-height:519px){
     .bar{display:none}
     .fbtn{display:block}
+    /* no bar here, and a pane cannot see the notch or the home indicator itself (WebKit gives an
+       iframe env() = 0), so the shell keeps the panes clear of both */
+    .stage{margin:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
   }
+  /* the installed app draws white status-bar text: keep something dark behind it in both themes */
+  body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0B0D12;z-index:70}
 
   /* ---- panes: BOTH stay mounted so audio + timers never stop ---- */
   .stage{flex:1;position:relative;min-height:0}
@@ -66,11 +85,11 @@
   .pane.on{opacity:1;pointer-events:auto;z-index:1}
 
   /* ---- settings ---- */
-  #set{position:fixed;inset:0;background:rgba(4,6,10,.72);display:none;
+  #set{position:fixed;inset:0;background:var(--scrim);display:none;
        align-items:flex-end;justify-content:center;z-index:60}
   #set.on{display:flex}
   .sbox{width:100%;max-width:520px;background:var(--chrome);border:1px solid var(--line);
-        border-bottom:none;border-radius:18px 18px 0 0;
+        border-bottom:none;border-radius:18px 18px 0 0;max-height:88vh;max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;
         padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
   .sbox h3{margin:0 0 14px;font-size:16px}
   .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;
@@ -79,18 +98,22 @@
   .opt.wrap{flex-wrap:wrap}
   .seg.wrap{flex-wrap:wrap}
   .opt .lab{font-size:14px}
-  .opt .sub{display:block;font-size:11.5px;color:var(--faint);margin-top:2px}
+  .opt .sub{display:block;font-size:13px;color:var(--muted);margin-top:2px}
   .links{display:flex;gap:8px;margin-top:14px}
-  .links button{flex:1;font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.05);
-                border:1px solid var(--line2);border-radius:10px;padding:10px;cursor:pointer}
+  .links{flex-wrap:wrap}
+  .links button{flex:1 1 140px;font:inherit;font-size:14px;color:var(--ink);background:var(--btn);
+                border:1px solid var(--line2);border-radius:10px;min-height:44px;padding:8px 10px;cursor:pointer}
   .links button:hover{border-color:var(--accent)}
   .seg{display:flex;gap:6px;flex:0 0 auto}
-  .seg button{font:inherit;font-size:12.5px;color:var(--ink);background:rgba(255,255,255,.05);
-              border:1px solid var(--line2);border-radius:9px;padding:7px 13px;cursor:pointer}
+  .seg button{font:inherit;font-size:14px;color:var(--ink);background:var(--btn);
+              border:1px solid var(--line2);border-radius:9px;min-height:44px;padding:7px 13px;cursor:pointer}
+  @media (pointer:fine){ .seg button,.links button{min-height:36px} }
   .seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
   .done{width:100%;margin-top:16px;font:inherit;font-weight:650;background:var(--accent);
-        border:1px solid var(--accent);color:var(--accent-ink);border-radius:11px;padding:12px;cursor:pointer}
+        border:1px solid var(--accent);color:var(--accent-ink);border-radius:11px;min-height:46px;padding:12px;cursor:pointer}
 </style>
+</head>
+<body>
 
 <div class="bar">
   <div class="brand"><i></i>LIMITLESS</div>
@@ -103,7 +126,7 @@
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
   </button>
 </div>
-<button class="fbtn" id="fBtn" aria-label="Settings">⋯</button>
+<button class="fbtn" id="fBtn" aria-label="Limitless settings">⋯</button>
 
 <div class="stage">
   <iframe class="pane on" id="paneFocus" title="Tasks" allow="autoplay"></iframe>
@@ -111,14 +134,14 @@
 </div>
 
 <div id="set">
-  <div class="sbox">
-    <h3>Limitless</h3>
+  <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="setH">
+    <h3 id="setH" tabindex="-1">Limitless</h3>
     <div class="opt">
-      <span class="lab">View<span class="sub">Simple: your tasks, the one you're on, what's next. Classic: the full Cadence (routine, timeline, stats).</span></span>
+      <span class="lab">View<span class="sub">Simple: what you're on, what's next, your Should Do list, today. Classic: the old full Cadence.</span></span>
       <div class="seg"><button id="vSimple">Simple</button><button id="vClassic">Classic</button></div>
     </div>
     <div class="opt">
-      <span class="lab">Sound follows focus<span class="sub">Being on a task starts the sound; Off or Done fades it out.</span></span>
+      <span class="lab">Sound follows focus<span class="sub">Being on a task starts the sound; Stop or Done fades it out.</span></span>
       <div class="seg"><button id="fOn">On</button><button id="fOff">Off</button></div>
     </div>
     <div class="opt wrap">
@@ -129,7 +152,8 @@
     </div>
     <div class="links">
       <button id="openMixer">♪ Sound mixer</button>
-      <button id="openTimerSet">Chime, theme, account</button>
+      <button id="openHelp">How Cadence works</button>
+      <button id="openTimerSet">Cadence settings</button>
     </div>
     <button class="done" id="setDone">Done</button>
   </div>
@@ -198,6 +222,8 @@
       if(!d || d.__llHooked) return;
       d.__llHooked = true;
       GESTURES.forEach(function(ev){ d.addEventListener(ev, window.limitlessAudio.unlock, true); });
+      // focus normally sits inside a pane, where the shell's own key handler never hears it
+      d.addEventListener("keydown", function(e){ shellKeys(e, frame.id === "paneSound"); });
     }catch(e){}
   }
   GESTURES.forEach(function(ev){ document.addEventListener(ev, window.limitlessAudio.unlock, true); });
@@ -207,8 +233,8 @@
   function loadView(v, force){
     var f = $("paneFocus");
     if(force || !f.getAttribute("src")) f.setAttribute("src", viewSrc(v));
-    $("vSimple").classList.toggle("on", v === "simple");
-    $("vClassic").classList.toggle("on", v === "classic");
+    press($("vSimple"), v === "simple");
+    press($("vClassic"), v === "classic");
   }
   function setView(v){
     if(v === PREF.view) return;
@@ -219,11 +245,36 @@
 
   // ---- the mixer opens over the tasks and closes back to them ----
   var SOUND_OPEN = false;
+  function press(b, on){ b.classList.toggle("on", !!on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
   function showSound(on){
+    var was = SOUND_OPEN;
     SOUND_OPEN = !!on;
     $("paneFocus").classList.toggle("on", !SOUND_OPEN);
     $("paneSound").classList.toggle("on", SOUND_OPEN);
+    // the pane you cannot see must not take Tab focus or be read out (it keeps running)
+    try{ $("paneFocus").inert = SOUND_OPEN; $("paneSound").inert = !SOUND_OPEN; }catch(e){}
+    // inert does not move focus by itself: take it out of the hidden pane, or its keys keep working unseen
+    if(was !== SOUND_OPEN){
+      try{
+        var hid = $(SOUND_OPEN ? "paneFocus" : "paneSound"), shown = $(SOUND_OPEN ? "paneSound" : "paneFocus");
+        var a = hid.contentDocument && hid.contentDocument.activeElement; if(a && a.blur) a.blur();
+        if(!$("set").classList.contains("on")) shown.contentWindow.focus();
+      }catch(e){}
+    }
     syncSoundBtn();
+  }
+  // the settings sheet is a dialog: focus goes in, the rest is out of reach, focus comes back
+  var SET_OPENER = null;
+  function openSet(){
+    SET_OPENER = document.activeElement;
+    $("set").classList.add("on");
+    try{ document.querySelector(".bar").inert = true; document.querySelector(".stage").inert = true; $("fBtn").inert = true; $("setH").focus({preventScroll:true}); }catch(e){}
+  }
+  function closeSet(){
+    if(!$("set").classList.contains("on")) return;
+    $("set").classList.remove("on");
+    try{ document.querySelector(".bar").inert = false; document.querySelector(".stage").inert = false; $("fBtn").inert = false;
+         if(SET_OPENER && document.contains(SET_OPENER) && SET_OPENER.getClientRects().length) SET_OPENER.focus(); else $(SOUND_OPEN ? "paneSound" : "paneFocus").contentWindow.focus(); }catch(e){}
   }
   var SOUND_ON = false, SOUND_LABEL = "";
   function syncSoundBtn(){
@@ -235,6 +286,7 @@
     var fb = $("fBtn");
     fb.classList.toggle("open", SOUND_OPEN);
     fb.textContent = SOUND_OPEN ? "Done" : "⋯";
+    fb.setAttribute("aria-label", SOUND_OPEN ? "Done, back to your tasks" : "Limitless settings");
   }
 
   // ---- "now playing" chip: ask the same-origin sound pane ----
@@ -281,8 +333,19 @@
   function followApi(){
     try{ var w = $("paneSound").contentWindow; return (w && w.soundlabFollow) || null; }catch(e){ return null; }
   }
+  function followTheme(){
+    var t = "dark";
+    try{ var w = $("paneFocus").contentWindow; if(w && typeof w.cadenceTheme === "function") t = w.cadenceTheme() === "light" ? "light" : "dark"; }catch(e){}
+    try{ var pt = $("paneFocus").contentDocument.title; var want = (pt && pt !== "Cadence" && !/^Cadence/.test(pt)) ? pt : "Limitless";
+         if(document.title !== want) document.title = want; }catch(e){}          // the window title carries the running task and its time
+    if(document.documentElement.getAttribute("data-theme") !== t){
+      document.documentElement.setAttribute("data-theme", t);
+      var tc = document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute("content", t === "light" ? "#F6F5F2" : "#0B0D12");
+    }
+  }
   function reconcile(){
     hookGestures($("paneFocus")); hookGestures($("paneSound"));   // idempotent
+    followTheme();
     var fs = focusStatus(), api = followApi();
     if(!fs || !api || fs.ready === false) return;   // a pane still loading its state (or an old cached build)
     var want = !fs.on ? "off" : (fs.paused ? "paused" : "on");
@@ -298,21 +361,25 @@
 
   // ---- wiring ----
   $("sndBtn").addEventListener("click", function(){ showSound(!SOUND_OPEN); });
-  $("fBtn").addEventListener("click", function(){ if(SOUND_OPEN) showSound(false); else $("set").classList.add("on"); });
-  $("gear").addEventListener("click", function(){ $("set").classList.add("on"); });
-  $("setDone").addEventListener("click", function(){ $("set").classList.remove("on"); });
-  $("set").addEventListener("click", function(e){ if(e.target === $("set")) $("set").classList.remove("on"); });
+  $("fBtn").addEventListener("click", function(){ if(SOUND_OPEN) showSound(false); else openSet(); });
+  $("gear").addEventListener("click", openSet);
+  $("setDone").addEventListener("click", closeSet);
+  $("set").addEventListener("click", function(e){ if(e.target === $("set")) closeSet(); });
   $("vSimple").addEventListener("click", function(){ setView("simple"); });
   $("vClassic").addEventListener("click", function(){ setView("classic"); });
-  $("openMixer").addEventListener("click", function(){ $("set").classList.remove("on"); showSound(true); });
+  $("openMixer").addEventListener("click", function(){ closeSet(); showSound(true); });
   // chime, theme and sign-out live in the task pane's own settings sheet
   $("openTimerSet").addEventListener("click", function(){
-    $("set").classList.remove("on"); showSound(false);
+    closeSet(); showSound(false);
     try{
       var w = $("paneFocus").contentWindow, d = $("paneFocus").contentDocument;
       if(w && typeof w.cadenceOpenSettings === "function") w.cadenceOpenSettings();
       else { var g = d && d.getElementById("settingsBtn"); if(g) g.click(); }   // classic view's drawer
     }catch(e){}
+  });
+  $("openHelp").addEventListener("click", function(){
+    closeSet(); showSound(false);
+    try{ var w = $("paneFocus").contentWindow; if(w && typeof w.cadenceOpenHelp === "function") w.cadenceOpenHelp(); }catch(e){}
   });
   $("fOn").addEventListener("click", function(){ PREF.follow=true; FOLLOW=null; syncFollow(); });
   $("fOff").addEventListener("click", function(){
@@ -324,17 +391,23 @@
     PREF.preset=b.dataset.p; syncFollow();
   });
   function syncFollow(){
-    $("fOn").classList.toggle("on", PREF.follow);
-    $("fOff").classList.toggle("on", !PREF.follow);
-    [].forEach.call($("fPreset").querySelectorAll("button"), function(b){ b.classList.toggle("on", b.dataset.p === PREF.preset); });
+    press($("fOn"), PREF.follow);
+    press($("fOff"), !PREF.follow);
+    [].forEach.call($("fPreset").querySelectorAll("button"), function(b){ press(b, b.dataset.p === PREF.preset); });
   }
-  // keyboard: ⌘1 tasks, ⌘2 mixer, Esc closes whatever is on top
-  document.addEventListener("keydown", function(e){
-    if(e.key === "Escape"){ if($("set").classList.contains("on")) $("set").classList.remove("on"); else showSound(false); return; }
-    if(!(e.metaKey || e.ctrlKey)) return;
+  // keyboard: ⌘1 tasks, ⌘2 mixer, Esc closes whatever is on top. Heard from the
+  // shell and from inside either pane (fromSound: the key was pressed in the mixer).
+  function shellKeys(e, fromSound){
+    if(e.key === "Escape"){
+      if($("set").classList.contains("on")) closeSet();
+      else if(SOUND_OPEN && fromSound !== false) showSound(false);      // Esc in the task pane belongs to its own sheets
+      return;
+    }
+    if(!(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey) return;
     if(e.key === "1"){ e.preventDefault(); showSound(false); }
     if(e.key === "2"){ e.preventDefault(); showSound(true); }
-  });
+  }
+  document.addEventListener("keydown", function(e){ shellKeys(e); });
 
   $("paneFocus").addEventListener("load", function(){ hookGestures($("paneFocus")); });
   $("paneSound").addEventListener("load", function(){ hookGestures($("paneSound")); });
@@ -353,3 +426,5 @@
     window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
   }
 </script>
+</body>
+</html>

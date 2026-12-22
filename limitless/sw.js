@@ -2,17 +2,19 @@
 // Scope is the shell folder only — the Cadence and soundlab panes keep their
 // own service workers and offline behaviour untouched. Network-first for HTML
 // so a deploy is never stuck behind a cached shell.
-const CACHE = "limitless-shell-v4";
+const CACHE = "limitless-shell-v5";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
+  // all or nothing: if the shell cannot be fetched whole, this install fails and the old worker and its cache stay
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // only this app's old caches: Cadence, Lite, Limitless and soundlab share one origin
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("limitless-shell-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -30,6 +32,9 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
+          if (!res || !res.ok) {                    // a 404 or 503 from the host must never replace the offline copy
+            return caches.match("./index.html").then((r) => r || res);
+          }
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put("./index.html", copy)).catch(() => {});
           return res;

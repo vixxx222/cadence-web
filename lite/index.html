@@ -3,367 +3,476 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B0D12">
+<meta name="theme-color" content="#0F1115">
+<meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Cadence Lite">
+<meta name="apple-mobile-web-app-title" content="Cadence">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>Cadence Lite</title>
+<title>Cadence</title>
 <style>
+  /* Cadence, reworked 2026-12-22. One screen: what you are on, what is next,
+     your Should Do list, and today's record. Tasks lead, the clock follows,
+     the record states facts and never grades. Design rules and their sources:
+     ../docs/research-2026-12-22.json */
   :root{
-    --bg:#0B0D12; --panel:#12151D; --panel2:#171B25;
-    --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.17);
-    --ink:#E9ECF4; --muted:#98A0B3; --faint:#5C6577;
-    --accent:#35E0C6; --accent-ink:#06131A; --amber:#E8A33D;
-    --ok:#4CC98B; --danger:#FF6B5E; --scrim:rgba(4,6,10,.72);
-    --onbg:rgba(53,224,198,.09);
+    --bg:#0F1115; --panel:#171A21; --panel2:#1E222B; --raise:#252A35;
+    --line:rgba(255,255,255,.10); --line2:rgba(255,255,255,.22); --edge:rgba(255,255,255,.38);
+    --ink:#E8EBF2; --muted:#AAB1C0; --faint:#8C95A8;
+    --accent:#35E0C6; --accent-ink:#06131A; --accent-soft:rgba(53,224,198,.11);
+    --ok:#5FD39A; --danger:#FF8A7E; --scrim:rgba(4,6,10,.66);
+    --r:14px; --tap:44px;
+    color-scheme:dark;
   }
   :root[data-theme="light"]{
-    --bg:#F5F4F1; --panel:#FFFFFF; --panel2:#EFEDE8;
-    --line:#E4E1D9; --line2:#CFCABD;
-    --ink:#1D2129; --muted:#5F6674; --faint:#9AA0AC;
-    --accent:#0E9E8B; --accent-ink:#FFFFFF; --amber:#B4761B;
-    --ok:#1F8A55; --danger:#C0392B; --scrim:rgba(20,22,26,.42);
-    --onbg:rgba(14,158,139,.10);
-  }
-  @media (prefers-color-scheme: light){
-    :root:not([data-theme="dark"]){
-      --bg:#F5F4F1; --panel:#FFFFFF; --panel2:#EFEDE8;
-      --line:#E4E1D9; --line2:#CFCABD;
-      --ink:#1D2129; --muted:#5F6674; --faint:#9AA0AC;
-      --accent:#0E9E8B; --accent-ink:#FFFFFF; --amber:#B4761B;
-      --ok:#1F8A55; --danger:#C0392B; --scrim:rgba(20,22,26,.42);
-      --onbg:rgba(14,158,139,.10);
-    }
+    --bg:#F6F5F2; --panel:#FFFFFF; --panel2:#EFEDE8; --raise:#E7E4DD;
+    --line:#E2DFD7; --line2:#B9B4A8; --edge:#857F72;
+    --ink:#1B1F27; --muted:#4F5664; --faint:#5A6170;
+    --accent:#0A7265; --accent-ink:#FFFFFF; --accent-soft:rgba(10,114,101,.10);
+    --ok:#17734A; --danger:#B3372A; --scrim:rgba(20,22,26,.40);
+    color-scheme:light;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;background:var(--bg);color:var(--ink)}
-  body{font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-       padding:0 16px calc(28px + env(safe-area-inset-bottom));
-       padding-top:env(safe-area-inset-top);-webkit-font-smoothing:antialiased}
-  .wrap{max-width:520px;margin:0 auto}
+  html,body{margin:0;background:var(--bg);color:var(--ink);overscroll-behavior-y:none}
+  html{font-size:16px;-webkit-text-size-adjust:100%;scroll-padding-bottom:150px}
+  @media (pointer:coarse){ html{font-size:17px} }
+  body{font:1rem/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       -webkit-font-smoothing:antialiased;touch-action:manipulation;
+       padding:max(0px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
   .hidden{display:none !important}
-  button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);
-         border-radius:10px;padding:9px 14px;cursor:pointer}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .else,.lbox,.ask .row,#colMain,#colDay{position:relative}
+  .num{font-variant-numeric:tabular-nums}
+
+  button,input{font:inherit;color:inherit}
+  button{background:var(--panel2);border:1px solid var(--edge);border-radius:11px;
+         min-height:var(--tap);padding:0 16px;cursor:pointer;touch-action:manipulation;
+         -webkit-tap-highlight-color:transparent}
   button:hover{border-color:var(--accent)}
+  button:active{transform:translateY(1px)}
   button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
-  button.on{border-color:var(--accent);color:var(--accent);font-weight:650}
-  button:disabled{opacity:.45;cursor:default}
-  input{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line2);
-        border-radius:10px;padding:10px 12px;width:100%}
-  input:focus{outline:none;border-color:var(--accent)}
-  .row{display:flex;gap:8px;align-items:center}
-  .linky{background:none;border:none;color:var(--faint);font-size:12px;padding:2px 0;text-decoration:underline}
-  .linky:hover{color:var(--accent);border:none}
+  button.quiet{background:none;border-color:transparent;color:var(--muted)}
+  button.quiet:hover{color:var(--ink);border-color:var(--line2)}
+  button.link{background:none;border:none;color:var(--muted);text-decoration:underline;text-underline-offset:3px;padding:0 6px}
+  button.link:hover{color:var(--ink)}
+  button[disabled]{opacity:.5;cursor:default}
+  :focus{outline:none}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+  input[type=text],input[type=email],input[type=password],input[type=time],input[type=number]{
+    font-size:max(16px,1rem);background:var(--panel);border:1px solid var(--edge);border-radius:11px;
+    min-height:var(--tap);padding:0 12px;width:100%}
+  input:focus-visible{outline-offset:0}
+  ::placeholder{color:var(--faint);opacity:1}
 
-  header{display:flex;align-items:center;justify-content:space-between;padding:20px 0 6px}
-  .mark{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.26em;font-size:12px}
-  .mark i{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
-  .hr{display:flex;align-items:center;gap:9px}
-  .pill{font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;
-        border-radius:999px;border:1px solid var(--line2);color:var(--muted)}
-  .pill.amber{color:var(--amber);border-color:var(--amber)}
-  .iconbtn{background:none;border:none;color:var(--muted);padding:4px}
-  .iconbtn:hover{color:var(--accent);border:none}
+  .wrap{max-width:620px;margin:0 auto;padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+  .eyebrow{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  h2{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);font-weight:600;
+     margin:28px 0 8px;display:flex;align-items:baseline;gap:10px}
+  h2 .src{letter-spacing:0;text-transform:none;font-weight:400;color:var(--faint);font-size:.8125rem;
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
-  /* the now card - the task at hand and its timer. The task leads; the clock
-     supplements it. */
-  .now{margin:12px 0 0;padding:16px 18px 16px;border:1px solid var(--line2);border-radius:16px;background:var(--panel);
-       transition:border-color .2s, box-shadow .2s}
-  .now.on{border-color:var(--accent);box-shadow:0 0 28px -10px var(--accent);background:linear-gradient(180deg,var(--onbg),transparent 70%),var(--panel)}
-  .now.frogged:not(.on){border-color:var(--amber);box-shadow:0 0 22px -10px var(--amber)}
-  .now .nhead{display:flex;align-items:center;gap:8px;min-height:22px}
-  .now .lbl{flex:1;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:600}
-  .now.on .lbl{color:var(--accent)}
-  .now .title{font-size:22px;font-weight:650;line-height:1.28;overflow-wrap:anywhere;margin-top:4px;
-              display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-  .now .title:empty{display:none}
-  .now .timerow{display:flex;align-items:baseline;gap:12px;margin-top:10px;flex-wrap:wrap}
-  .now .clk{font-size:44px;font-weight:250;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
-  .now .clk:empty{display:none}
-  .now:not(.on) .clk{color:var(--muted)}
-  .now .sub{font-size:12.5px;color:var(--muted)}
-  .now .pbar{height:3px;border-radius:2px;background:var(--line2);margin-top:12px;overflow:hidden}
-  .now .pbar > i{display:block;height:100%;width:0;background:var(--accent);border-radius:2px;transition:width .6s linear}
-  .now .btns{display:flex;gap:8px;margin-top:14px;align-items:center}
-  .now .btns:empty{display:none}
-  .now .btns button{flex:1;padding:11px 14px}
-  .now .btns .linky{flex:0 0 auto;padding:0 4px}
-  .listbtn{font-size:17px;line-height:1;padding:2px 4px}
+  /* standalone header (inside Limitless the shell has its own bar) */
+  header{display:flex;align-items:center;gap:8px;padding:14px 0 4px}
+  .mark{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.24em;font-size:.75rem;flex:1}
+  .mark i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  header button{padding:0 12px;font-size:.875rem}
+  .embedded header{display:none}
+  .embedded #versionOpt{display:none}
+  html:not(.embedded) #helpLink,html:not(.embedded) #gearLink{display:none}
+  [inert]{pointer-events:none}
 
-  /* what's next: one quiet line under the card */
-  .next{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px 10px 15px;
-        border:1px solid var(--line);border-radius:13px;background:var(--panel)}
-  .next .lbl{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:600;flex:0 0 auto}
-  .next .nt{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
-  .next .nn{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .next button{flex:0 0 auto;padding:6px 11px;font-size:12.5px}
+  /* ---- the now card: the only card on the screen ---- */
+  .now{margin-top:12px;padding:18px 18px 16px;border:1px solid var(--line2);border-radius:18px;background:var(--panel)}
+  .now.on{border-color:var(--accent);background:linear-gradient(180deg,var(--accent-soft),transparent 75%),var(--panel)}
+  .now .nhead{display:flex;align-items:center;gap:8px;min-height:20px}
+  .now .eyebrow{flex:1}
+  .now.on .eyebrow{color:var(--accent)}
+  .pill{font-size:.75rem;padding:2px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--muted);white-space:nowrap}
+  .now .title{font-size:1.5rem;font-weight:650;line-height:1.25;margin:6px 0 0;overflow-wrap:anywhere;
+              display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  .now .detail{font-size:.875rem;color:var(--muted);margin-top:4px;
+               display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .now .timerow{display:flex;align-items:center;gap:10px;margin-top:6px;flex-wrap:wrap}
+  .now .clk{font-size:1.375rem;font-weight:500;font-variant-numeric:tabular-nums}
+  .now .sub{font-size:.875rem;color:var(--muted)}
+  .now .sub button{min-height:var(--tap);padding:0 4px;font-size:inherit}
+  .bar{height:4px;border-radius:2px;background:var(--line);margin-top:12px;overflow:hidden}
+  .bar > i{display:block;height:100%;width:0;background:var(--accent);border-radius:2px}
+  .now .btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  .now .btns button{flex:1 1 90px;min-height:48px}
+  .now .btns button.quiet{flex:0 0 auto}
+  .ask{margin-top:14px;padding:12px 14px;border:1px dashed var(--line2);border-radius:12px;font-size:.9375rem}
+  .ask .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;border-bottom:none;min-height:0}
+  .ask input[type=time]{width:auto;flex:0 0 auto}
+  .ask button{min-height:var(--tap)}
+  /* one quiet line of fact under the card; it opens the record */
+  .todayline{display:block;width:100%;text-align:left;background:none;border:none;border-radius:10px;min-height:var(--tap);
+             padding:6px 4px;margin-top:6px;font-size:.875rem;color:var(--muted)}
+  .todayline:hover{color:var(--ink)}
+  .todayline b{font-weight:650;color:var(--ink);font-variant-numeric:tabular-nums}
 
-  .go{display:flex;gap:8px;margin:0 0 10px}
-  .go button{flex:0 0 auto;white-space:nowrap}
-  .sheethead{display:flex;align-items:center;gap:12px}
-  .sheethead h2{flex:1}
-  #listDone{display:none;flex:0 0 auto;font-size:12.5px;padding:5px 12px;border-radius:999px}
-  .task .fe{flex:0 0 auto;font-size:14px}
-  .task.frogrow{box-shadow:inset 3px 0 0 var(--amber)}
+  /* what just happened, with Undo. Stays until the next action. */
+  .undo{display:flex;align-items:center;gap:10px;margin-top:10px;padding:6px 6px 6px 14px;border-radius:12px;
+        background:var(--panel2);font-size:.9375rem}
+  .undo span{flex:1;min-width:0;overflow-wrap:anywhere}
+  .undo button{padding:0 12px}
+  /* scrolled away from the card: what just happened, and Undo, stay in reach */
+  .undo.float{position:fixed;left:12px;right:12px;z-index:31;margin:0;border:1px solid var(--edge);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 
-  /* the record: what got done today, said plainly */
-  .wins{font-size:13px;color:var(--muted);margin:-2px 0 10px}
-  .wins b{color:var(--ink);font-weight:650}
-  .donelist .item .n{color:var(--muted)}
-  .donelist .ok{color:var(--ok);flex:0 0 auto;font-size:12px;width:16px}
+  /* next: one quiet line */
+  .next{display:flex;align-items:center;gap:10px;margin-top:10px;padding:4px 6px 4px 16px;min-height:52px;
+        border:1px solid var(--line);border-radius:var(--r)}
+  .next .tx{flex:1;min-width:0;padding:6px 0}
+  .next .eyebrow{display:block}
+  .next .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+  .next button{flex:0 0 auto}
 
-  /* sections */
-  h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--faint);
-     margin:26px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
-  h2 span{color:var(--muted);letter-spacing:0;text-transform:none;font-size:12px}
-  .card{border:1px solid var(--line);border-radius:13px;background:var(--panel);overflow:hidden}
-  .item{display:flex;align-items:center;gap:10px;padding:10px 13px;border-bottom:1px solid var(--line)}
-  .item:last-child{border-bottom:none}
-  .item .t{font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums;flex:0 0 auto;width:84px}
-  .item .n{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .item .m{font-size:11.5px;color:var(--muted);flex:0 0 auto;font-variant-numeric:tabular-nums}
-  .item.live{background:var(--onbg)}
-  .item.live .n{color:var(--accent);font-weight:600}
-  .item .x{background:none;border:none;color:var(--faint);padding:2px 4px;font-size:12px}
-  .item .x:hover{color:var(--danger);border:none}
-  .empty{padding:14px 13px;color:var(--faint);font-size:12.5px}
-  .chk{width:21px;height:21px;border-radius:50%;border:1.5px solid var(--line2);background:none;
-       color:transparent;display:flex;align-items:center;justify-content:center;font-size:11px;padding:0;flex:0 0 auto}
-  .chk:hover{border-color:var(--ok);color:var(--ok)}
-  .addrow{display:flex;gap:8px;padding:10px 13px;border-top:1px solid var(--line)}
-  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:22px}
+  /* daily: the two or three things that happen every day, with a target */
+  .daily{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);padding:0 14px;border-radius:999px;
+        border:1px solid var(--edge);background:none}
+  .chip .m{color:var(--muted);font-size:.875rem;font-variant-numeric:tabular-nums}
+  .chip.on{border-color:var(--accent);background:var(--accent-soft)}
+  .chip.did{border-color:var(--edge)}
+  .chip.did .m{color:var(--ok)}
 
-  /* task rows: tap = be on it; tap the lit one = off */
-  .task{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
-  .task:hover{background:var(--panel2)}
-  .task .n{font-size:14px;white-space:normal;line-height:1.35}
-  .task .m{color:var(--faint)}
-  .task .pr{font-size:10.5px;color:var(--amber);flex:0 0 auto;font-weight:700;width:20px}
-  .task .go{color:var(--faint);font-size:12px;flex:0 0 auto;width:18px;text-align:center}
-  .task.on{background:var(--onbg);box-shadow:inset 3px 0 0 var(--accent)}
-  .task.on .n{color:var(--accent);font-weight:650}
-  .task.on .go{color:var(--accent);animation:blink 1.6s ease-in-out infinite}
-  @keyframes blink{50%{opacity:.2}}
-  .grp{padding:7px 13px 3px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);
-       border-bottom:1px solid var(--line);background:var(--panel2)}
-  .more{display:block;width:100%;background:none;border:none;border-top:1px solid var(--line);border-radius:0;
-        color:var(--faint);font-size:12px;padding:9px}
-  .more:hover{color:var(--accent)}
+  /* lists are rows, not cards */
+  .rows{border-top:1px solid var(--line)}
+  .grp{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);font-weight:600;padding:14px 2px 4px}
+  .row{display:flex;align-items:stretch;border-bottom:1px solid var(--line);min-height:52px}
+  .row > .main{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;
+               background:none;border:none;border-radius:0;padding:8px 4px 8px 2px;min-height:52px}
+  .row > .main:hover{background:var(--panel)}
+  .row > div.main{cursor:default}
+  .row > div.main:hover{background:none}
+  .row .k{flex:0 0 1.6em;color:var(--faint);font-size:.875rem;font-variant-numeric:tabular-nums;text-align:right}
+  .row .tx{flex:1;min-width:0}
+  .row .tx .a{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .tx .b{display:block;font-size:.8125rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .m{flex:0 0 auto;font-size:.875rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .row .side{flex:0 0 auto;width:48px;min-height:48px;padding:0;background:none;border:none;border-radius:0;
+             display:flex;align-items:center;justify-content:center;color:var(--muted)}
+  .row .side:hover{color:var(--ink)}
+  .row .side .ring{width:24px;height:24px;border-radius:50%;border:2px solid var(--edge);display:flex;
+                   align-items:center;justify-content:center;font-size:.8125rem;color:transparent}
+  .row .side:hover .ring{border-color:var(--ok);color:var(--ok)}
+  .row.on{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+  .row.on > .main:hover{background:none}
+  .row.on .tx .a{font-weight:650}
+  .row.past .tx .a,.row.past .k{color:var(--muted)}
+  .row.brk .tx .a{color:var(--muted)}
+  .row.nowrow > .main{box-shadow:inset 3px 0 0 var(--accent)}
+  #planList .row > .main,#entryList .row > .main{padding-left:10px}
+  #planList .tx .a{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}   /* plan titles are sentences: let them be read */
+  @media (max-width:359px){ .mark{letter-spacing:.08em} header button{padding:0 6px;white-space:nowrap} }
+  .tag{font-size:.75rem;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 8px;flex:0 0 auto}
+  .tag.plain{color:var(--muted);border-color:var(--line2)}
+  .empty{padding:16px 2px;color:var(--muted);font-size:.9375rem}
 
-  /* past entry */
-  .past{margin-top:10px;padding:12px 13px;border:1px dashed var(--line2);border-radius:13px}
-  .past .g{display:flex;gap:8px;margin-top:8px}
-  .past .g input{flex:1}
-  .past .seg{display:flex;gap:8px;margin-top:8px}
-  .past .seg button{flex:1}
+  .else{display:flex;gap:8px;margin-top:14px}
+  .else button{flex:0 0 auto}
+  .recent{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .recent .chip{font-size:.9375rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  /* settings sheet */
-  #settings{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:40}
-  .sbox{width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line2);border-bottom:none;
-        border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));
-        animation:up .26s cubic-bezier(.2,.8,.2,1)}
-  @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
-  .sbox h3{margin:0 0 3px;font-size:16px}
-  .opt{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);gap:12px}
-  .opt:last-of-type{border-bottom:none}
-  .opt .hint{display:block;font-size:11.5px;color:var(--faint)}
-  .sw{position:relative;width:42px;height:24px;flex:0 0 auto}
-  .sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;z-index:2;cursor:pointer}
-  .sw i{position:absolute;inset:0;background:var(--panel2);border:1px solid var(--line2);border-radius:999px;transition:.15s}
-  .sw i::after{content:"";position:absolute;width:17px;height:17px;border-radius:50%;background:var(--muted);top:2.5px;left:3px;transition:.15s}
-  .sw input:checked + i{background:var(--accent);border-color:var(--accent)}
-  .sw input:checked + i::after{left:20px;background:var(--accent-ink)}
-  .seg{display:flex;gap:6px}
-  .seg button{padding:6px 12px;font-size:12.5px}
+  /* today */
+  .seg{display:inline-flex;border:1px solid var(--edge);border-radius:11px;overflow:hidden}
+  .seg button{border:none;border-radius:0;background:none;min-height:var(--tap);padding:0 14px;font-size:.875rem;color:var(--muted)}
+  .seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);font-weight:600;box-shadow:inset 0 -3px 0 var(--accent)}
+  .seg button:focus-visible{outline-offset:-3px;border-radius:9px}
+  .todayhead{display:flex;align-items:center;gap:10px;margin:28px 0 8px;flex-wrap:wrap}
+  .todayhead h2{margin:0;flex:1;min-width:0}
+  .fact{font-size:.9375rem;color:var(--muted);margin:0 2px 8px}
+  .fact b{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums}
+  .went{margin:4px 0 6px}
+  .went .w{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:7px 2px}
+  .went .w .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .went .w .m{color:var(--muted);font-variant-numeric:tabular-nums;font-size:.875rem}
+  .went .w .bar{grid-column:1 / -1;margin-top:5px;height:3px}
+  .week{display:flex;gap:6px;align-items:flex-end;height:74px;margin:10px 2px 2px}
+  .week .d{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%}
+  .week .d i{display:block;width:100%;max-width:30px;border-radius:4px 4px 0 0;background:var(--edge)}
+  .week .d.t i{background:var(--accent)}
+  .week .d span{font-size:.75rem;color:var(--faint)}
+  .week .d em{font-style:normal;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;min-height:1em}
+  .foot{display:flex;gap:4px;flex-wrap:wrap;align-items:center;margin-top:22px}
+  .foot .acct{margin-left:auto;font-size:.8125rem;color:var(--faint)}
+
+  /* the running bar that follows you down the page */
+  .dock{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px max(12px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+        background:var(--panel);border-top:1px solid var(--accent);display:flex;align-items:center;gap:10px}
+  .dock .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .dock .c{font-variant-numeric:tabular-nums;color:var(--muted)}
+
+  /* sheets */
+  .sheet{position:fixed;inset:0;z-index:50;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center}
+  .sbox{width:100%;max-width:560px;max-height:min(88vh,88dvh);overflow-y:auto;overscroll-behavior:contain;
+        background:var(--panel);border:1px solid var(--line2);border-bottom:none;border-radius:18px 18px 0 0;
+        padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+  .sbox h3{margin:0 0 10px;font-size:1.125rem;overflow-wrap:anywhere}
+  .sbox p{margin:0 0 10px;color:var(--muted);font-size:.9375rem}
+  .sbox dl{margin:0 0 6px}
+  .sbox dt{font-weight:600;margin-top:12px}
+  .sbox dd{margin:2px 0 0;color:var(--muted);font-size:.9375rem}
+  .opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .opt .hint{display:block;font-size:.8125rem;color:var(--faint)}
+  .field{display:block;margin-top:12px}
+  .field > span{display:block;font-size:.8125rem;color:var(--muted);margin-bottom:4px}
+  .two{display:flex;gap:10px}
+  .two .field{flex:1}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .quick button{min-height:var(--tap);padding:0 12px;font-size:.9375rem}
+  .sbtns{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .sbtns button{flex:1 1 110px;min-height:48px}
+  .sbtns .danger{color:var(--danger);flex:0 0 auto}
+  .err{color:var(--danger);font-size:.875rem;min-height:1.3em;margin-top:8px}
+  .rt{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .rt input[type=number]{width:5.2em;flex:0 0 auto}
+  .rt span{color:var(--muted);font-size:.875rem;flex:0 0 auto}
+  .rt button{flex:0 0 auto;padding:0 12px}
+  kbd{font:inherit;font-size:.8125rem;border:1px solid var(--line2);border-radius:5px;padding:0 5px;color:var(--ink)}
 
   /* login */
-  #login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
-  .lbox{width:100%;max-width:330px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:stretch}
-  .lbox .mark{justify-content:center;margin-bottom:6px}
-  .lbox p{color:var(--muted);font-size:13px;margin:0 0 4px}
-  .err{color:var(--danger);font-size:12.5px;min-height:16px}
+  #login{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg)}
+  .lbox{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
+  .lbox .mark{justify-content:center;margin-bottom:6px;flex:none}
+  .lbox p{color:var(--muted);text-align:center;margin:0 0 4px;font-size:.9375rem}
 
-  #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);
-         background:var(--ink);color:var(--bg);padding:9px 15px;border-radius:999px;font-size:13px;font-weight:600;
-         opacity:0;pointer-events:none;transition:.2s;z-index:60;max-width:92vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #toast.show{opacity:1;transform:translateX(-50%)}
+  #toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom));transform:translateX(-50%);
+         background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:16px;font-size:.9375rem;font-weight:600;
+         opacity:0;pointer-events:none;transition:opacity .18s;z-index:80;width:max-content;max-width:92vw;text-align:center}
+  #toast.show{opacity:1}
 
-  /* ---- compact (narrow or short window, phone): nothing but the task at
-     hand, its timer and what's next, centred. The full list and today's
-     record open on demand from ☰ and close again. ---- */
-  @media (max-width:759px), (max-height:519px){
-    #lcTasks,#lcDay,header{display:none}
-    body{padding-bottom:0}
-    #app .wrap{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;
-               padding:12px 0 calc(24px + env(safe-area-inset-bottom))}
-    body.listing #lcNow{display:none}
-    body.listing #lcTasks,body.listing #lcDay{display:block}
-    html:not(.embedded) body.listing header{display:flex}
-    body.listing #app .wrap{justify-content:flex-start}
-    body.listing #listDone{display:inline-block}
-    body.listing #app .wrap{padding-top:40px}
-    body.listing #lcTasks h2{margin:0}
-    .task .n{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  @media (pointer:fine){
+    :root{--tap:36px}
+    .row,.row > .main{min-height:44px}
+    .row .side{min-height:44px}
+    .now .btns button{min-height:42px}
+    .sbtns button{min-height:42px}
+    .next{min-height:46px}
   }
 
-  /* ---- hub (wide window): tasks first. The task at hand sits on top of the
-     list, today's record runs down the right. The page never scrolls; the
-     list and the record scroll inside their own boxes. ---- */
-  @media (min-width:760px) and (min-height:520px){
+  /* ---- wide window: the day runs down the right; nothing important scrolls away ---- */
+  @media (min-width:900px) and (min-height:560px){
     html,body{height:100%;overflow:hidden}
-    body{padding-left:20px;padding-right:20px;padding-bottom:env(safe-area-inset-bottom)}
     #app:not(.hidden){height:100%}
-    #app .wrap{max-width:1180px;height:100%;display:grid;column-gap:24px;
-               grid-template-columns:minmax(0,1fr) minmax(240px,320px);
-               grid-template-rows:auto minmax(0,1fr);grid-template-areas:"now day" "tasks day"}
-    #lcNow{grid-area:now} #lcTasks{grid-area:tasks} #lcDay{grid-area:day}
-    #lcTasks,#lcDay{min-height:0;display:flex;flex-direction:column}
-    #lcTasks{padding:0 0 16px}
-    #lcTasks h2{margin-top:18px}
-    #lcTasks .card{flex:0 1 auto;min-height:0;display:flex;flex-direction:column}
-    #taskList{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-    .task .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-    #lcDay{padding-bottom:16px}
-    #lcDay > h2{margin-top:14px}
-    html:not(.embedded) #lcDay > h2{margin-top:68px}
-    #todayCard{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-    #lcDay .foot{margin-top:12px}
-    .listbtn{display:none}
-    .now{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px;align-items:center;
-         grid-template-areas:"head btns" "title btns" "time btns" "bar bar";padding:14px 18px}
-    .now .nhead{grid-area:head} .now .title{grid-area:title;font-size:20px;margin-top:2px;-webkit-line-clamp:2}
-    .now .timerow{grid-area:time;margin-top:6px}
-    .now .clk{font-size:30px}
-    .now .pbar{grid-area:bar}
-    .now .btns{grid-area:btns;margin-top:0}
-    .now .btns button{flex:0 0 auto;min-width:96px}
+    .wrap{max-width:1180px;height:100%;padding-bottom:0;display:grid;column-gap:36px;
+          grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);grid-template-rows:auto minmax(0,1fr)}
+    header{grid-column:1 / -1}
+    #colMain,#colDay{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4px 150px 2px}
+    #colDay .todayhead{position:sticky;top:0;z-index:4;background:var(--bg);margin-top:0;padding:14px 0 8px}
+    .now{margin-top:8px}
   }
-
-  /* inside Limitless the shell owns the brand bar and settings */
-  .embedded header{display:none!important}
-  .embedded #versionOpt,.embedded #acct{display:none}
+  @media (min-width:900px) and (min-height:800px){               /* tall enough: the card stays put while the list scrolls */
+    #topZone{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:6px}
+    #colMain,#colDay{padding-bottom:28px}
+    .dock{display:none !important}
+  }
+  /* installed on an iPhone the status bar text is white: keep something dark behind it in the light theme */
+  :root[data-theme="light"] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0F1115;z-index:90}
+  /* inside Limitless on a small window the shell's corner button sits over the top of the card */
+  @media (max-width:759px), (max-height:519px){ .embedded .now{margin-top:54px} }
+  /* a small window shows the task at hand and what is next, nothing else, until you scroll */
+  @media (max-height:519px) and (max-width:899px){
+    #topZone{min-height:calc(100vh - 8px);min-height:calc(100dvh - 8px);display:flex;flex-direction:column;justify-content:center}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
+    button:active{transform:none}
+  }
 </style>
 </head>
 <body>
 
-<div id="login">
-  <div class="lbox">
-    <div class="mark"><i></i>CADENCE LITE</div>
-    <p>Sign in - the same account as Cadence.</p>
-    <input type="email" id="email" placeholder="email" autocomplete="username">
-    <input type="password" id="password" placeholder="password" autocomplete="current-password">
-    <button class="primary" id="loginBtn">Sign in</button>
-    <div class="err" id="loginErr"></div>
-    <button class="linky hidden" id="offBoot">continue offline with cached data</button>
-  </div>
+<div id="login" class="hidden">
+  <form class="lbox" id="loginForm" autocomplete="on">
+    <div class="mark"><i></i>CADENCE</div>
+    <p>Sign in with your Cadence account.</p>
+    <label class="sr" for="email">Email</label>
+    <input type="email" id="email" placeholder="email" autocomplete="username" required>
+    <label class="sr" for="password">Password</label>
+    <input type="password" id="password" placeholder="password" autocomplete="current-password" required>
+    <button class="primary" id="loginBtn" type="submit">Sign in</button>
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="link hidden" id="offBoot" type="button">Continue offline with what is saved on this device</button>
+  </form>
 </div>
 
 <div id="app" class="hidden"><div class="wrap">
-  <!-- column wrappers: stacked in the same order as ever on a phone, a
-       one-screen two-column hub on a wide window (see "hub" CSS) -->
-  <div class="lcol" id="lcNow">
   <header>
-    <div class="mark"><i></i>CADENCE LITE</div>
-    <div class="hr">
-      <span class="pill" id="today"></span>
-      <button class="iconbtn" id="gear" aria-label="Settings">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
-    </div>
+    <div class="mark"><i></i>CADENCE</div>
+    <button class="quiet" id="helpBtn" type="button">How this works</button>
+    <button class="quiet" id="gearBtn" type="button">Settings</button>
   </header>
 
-  <!-- the task at hand, its timer, and what's next: the whole compact view -->
-  <div class="now" id="nowBar">
-    <div class="nhead">
-      <span class="lbl" id="nowLbl">Off</span>
-      <span class="pill hidden" id="syncPill"></span>
-      <button class="iconbtn listbtn" id="listBtn" aria-label="All tasks">☰</button>
+  <main id="colMain">
+    <div id="topZone">
+      <section class="now" id="nowCard" aria-label="What you are on">
+        <div class="nhead">
+          <span class="eyebrow" id="nowLbl"></span>
+          <span class="pill hidden" id="syncPill"></span>
+        </div>
+        <div class="title" id="nowTitle" tabindex="-1"></div>
+        <div class="detail hidden" id="nowDetail"></div>
+        <div class="timerow hidden" id="nowTime">
+          <span class="clk" id="nowClk" role="timer" aria-live="off"></span>
+          <span class="sub" id="nowSub"></span>
+        </div>
+        <div class="bar hidden" id="nowBar"><i></i></div>
+        <div class="ask hidden" id="nowAsk"></div>
+        <div class="btns" id="nowBtns"></div>
+      </section>
+      <div class="undo hidden" id="undoBar"><span id="undoTxt"></span><button id="undoBtn" type="button">Undo</button></div>
+      <button class="todayline hidden" id="autoLine" type="button"></button>
+      <div class="next hidden" id="nextRow"></div>
     </div>
-    <div class="title" id="nowTitle"></div>
-    <div class="timerow">
-      <span class="clk" id="nowClk"></span>
-      <span class="sub" id="nowSub"></span>
-    </div>
-    <div class="pbar hidden" id="nowProg"><i></i></div>
-    <div class="btns" id="nowBtns"></div>
-  </div>
-  <div class="next hidden" id="nextRow"></div>
-  </div>
 
-  <div class="lcol" id="lcTasks">
-  <div class="sheethead"><h2>Tasks <span id="taskCount"></span></h2><button id="listDone">Done</button></div>
-  <div class="go">
-    <input type="text" id="plan" placeholder="Add a task · Enter adds it, ▶ starts it now" autocomplete="off">
-    <button id="taskAddBtn">Add</button>
-    <button class="primary" id="goBtn" title="Start it now">▶</button>
-  </div>
-  <div class="card">
-    <div id="taskList"></div>
-    <button class="more hidden" id="moreBtn"></button>
-  </div>
-  </div>
+    <section aria-label="Should Do">
+      <h2>Should Do <span class="src" id="listSrc">your one list</span></h2>
+      <div class="rows" id="taskList"></div>
+      <form class="else" id="elseForm">
+        <label class="sr" for="plan">On something else</label>
+        <input type="text" id="plan" placeholder="Start something else now" autocomplete="off" enterkeyhint="go">
+        <button type="submit" id="goBtn">Start</button>
+      </form>
+      <div class="recent" id="recentRow" aria-label="Start again"></div>
+    </section>
+    <section id="dailySec" aria-label="Daily">
+      <h2>Daily</h2>
+      <div class="daily" id="dailyRow"></div>
+    </section>
+  </main>
 
-  <div class="lcol" id="lcDay">
-  <h2>Today <span id="todayTotal"></span></h2>
-  <div class="wins hidden" id="winLine"></div>
-  <div class="card" id="todayCard"></div>
-
-  <div class="foot">
-    <button class="linky" id="pastToggle">+ log time already spent</button>
-    <span style="font-size:11px;color:var(--faint)" id="acct"></span>
-  </div>
-  <div class="past hidden" id="pastBox">
-    <input type="text" id="pDesc" placeholder="What were you on?" autocomplete="off">
-    <div class="g">
-      <input type="time" id="pStart"><input type="time" id="pEnd">
-    </div>
-    <div class="seg">
-      <button class="primary" id="pLog">Log it</button>
-      <button id="pCancel">cancel</button>
-    </div>
-  </div>
-  </div>
-</div></div>
-
-<div id="settings" class="hidden">
-  <div class="sbox">
-    <h3>Settings</h3>
-    <div class="opt"><span>Theme</span>
-      <div class="seg"><button id="thDark">Dark</button><button id="thLight">Light</button></div>
-    </div>
-    <div class="opt"><span>Chime while on a task<span class="hint">a soft ding at each interval; never blocks</span></span>
-      <div class="seg" id="chimeSeg">
-        <button data-chime="0">Off</button><button data-chime="10">10</button><button data-chime="20">20</button><button data-chime="30">30</button>
+  <aside id="colDay" aria-label="Today">
+    <div class="todayhead">
+      <h2>Today <span class="src" id="todayDate"></span></h2>
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" id="tabPlan" aria-pressed="true">Plan</button>
+        <button type="button" id="tabRecord" aria-pressed="false">Record</button>
       </div>
     </div>
-    <div class="opt"><span>Sound</span><label class="sw"><input type="checkbox" id="swSound"><i></i></label></div>
-    <div class="opt" id="versionOpt"><span>Version</span>
-      <div class="seg"><button id="vFull">Full</button><button id="vLite" class="on">Lite</button></div>
+    <div id="planView">
+      <p class="fact" id="planSrc"></p>
+      <div class="rows" id="planList"></div>
     </div>
-    <div class="opt"><span>Account</span><button class="linky" id="signOut">Sign out</button></div>
-    <button class="primary" id="setDone" style="width:100%;margin-top:14px">Done</button>
+    <div id="recordView" class="hidden">
+      <p class="fact" id="recFact"></p>
+      <div class="went" id="wentList"></div>
+      <div class="grp">Entries</div>
+      <div class="rows" id="entryList"></div>
+      <div class="foot" style="margin-top:10px"><button type="button" id="addTime">Add time you already spent</button></div>
+      <div class="grp" style="padding-top:22px">Last 7 days</div>
+      <div class="week" id="weekRow" role="img"></div>
+    </div>
+    <div class="foot">
+      <button class="link" id="helpLink" type="button">How this works</button>
+      <button class="link" id="gearLink" type="button">Settings</button>
+      <span class="acct" id="acct"></span>
+    </div>
+  </aside>
+</div></div>
+
+<div class="dock hidden" id="dock">
+  <span class="n" id="dockName"></span>
+  <span class="c num" id="dockClk"></span>
+  <button type="button" id="dockStop">Stop</button>
+</div>
+
+<!-- entry: add time, edit an entry, or move the start of the running one -->
+<div class="sheet hidden" id="entrySheet" role="dialog" aria-modal="true" aria-labelledby="entryH">
+  <form class="sbox" id="entryForm">
+    <h3 id="entryH">Add time</h3>
+    <label class="field" id="eNameF"><span>What it was</span><input type="text" id="eName" autocomplete="off"></label>
+    <div class="two">
+      <label class="field"><span>Started</span><input type="time" id="eStart" required></label>
+      <label class="field" id="eEndF"><span>Ended</span><input type="time" id="eEnd"></label>
+    </div>
+    <div class="quick hidden" id="eQuick"></div>
+    <div class="err" id="eErr" role="alert"></div>
+    <div class="sbtns">
+      <button type="submit" class="primary" id="eSave">Save</button>
+      <button type="button" id="eCancel">Cancel</button>
+      <button type="button" class="quiet danger hidden" id="eDelete">Delete entry</button>
+    </div>
+  </form>
+</div>
+
+<div class="sheet hidden" id="settings" role="dialog" aria-modal="true" aria-labelledby="setH">
+  <div class="sbox">
+    <h3 id="setH">Settings</h3>
+    <div class="opt"><span>Theme</span>
+      <div class="seg big" role="group" aria-label="Theme" id="themeSeg">
+        <button type="button" data-theme="auto">Auto</button><button type="button" data-theme="dark">Dark</button><button type="button" data-theme="light">Light</button>
+      </div>
+    </div>
+    <div class="opt"><span>Sounds<span class="hint">a single soft ding; never a popup</span></span>
+      <div class="seg big" role="group" aria-label="Sounds" id="soundSeg">
+        <button type="button" data-sound="1">On</button><button type="button" data-sound="0">Off</button>
+      </div>
+    </div>
+    <div class="opt"><span>Ding while on a task<span class="hint">every so many minutes; off unless you choose</span></span>
+      <div class="seg big" role="group" aria-label="Ding interval" id="chimeSeg">
+        <button type="button" data-chime="0">Off</button><button type="button" data-chime="10">10 min</button><button type="button" data-chime="20">20 min</button><button type="button" data-chime="30">30 min</button>
+      </div>
+    </div>
+    <div class="opt"><span>Keyboard shortcuts<span class="hint">S start or stop · D done · N next · 1 to 9 a list item · / type</span></span>
+      <div class="seg big" role="group" aria-label="Keyboard shortcuts" id="keysSeg">
+        <button type="button" data-keys="1">On</button><button type="button" data-keys="0">Off</button>
+      </div>
+    </div>
+    <div class="opt" style="display:block">
+      <span>Daily<span class="hint">things you do every day, with a target in minutes (up to 4)</span></span>
+      <div id="rtList"></div>
+      <button type="button" id="rtAdd" style="margin-top:10px">Add one</button>
+    </div>
+    <div class="opt" id="versionOpt"><span>Version<span class="hint">Classic is the old full Cadence</span></span>
+      <button type="button" id="vFull">Open Classic</button>
+    </div>
+    <div class="opt" style="border-bottom:none"><span>Account<span class="hint" id="acct2"></span></span><button type="button" id="signOut">Sign out</button></div>
+    <div class="sbtns"><button class="primary" type="button" id="setDone">Close</button></div>
   </div>
 </div>
 
-<div id="toast"></div>
+<div class="sheet hidden" id="help" role="dialog" aria-modal="true" aria-labelledby="helpH">
+  <div class="sbox">
+    <h3 id="helpH">How this works</h3>
+    <dl>
+      <dt>The card at the top</dt>
+      <dd>What you are on, if you told Cadence. Otherwise what your plan says is happening now, with a Start button. Tap a row in your list or plan to start the clock on it; under Record, tapping an entry corrects it. Whatever you tap, Undo appears right after. (Something stopped within 30 seconds of starting is treated as a slip and simply not recorded.)</dd>
+      <dt>The buttons</dt>
+      <dd>Done marks the list item done and stops the clock. Stop keeps the minutes. Discard stops and records nothing. The circle on a list row marks it done without starting anything. A Daily button starts a clock with a target; tap it again to stop.</dd>
+      <dt>Today's plan</dt>
+      <dd>Your evening close in Command Center writes tomorrow's schedule and sends it here. Cadence does not make the plan and cannot change it. <span id="hPlan"></span></dd>
+      <dt>Should Do</dt>
+      <dd>Your one list, copied here from the Should Do file. Ticking the circle marks the item done on the list too, within 15 minutes. To add, move or drop an item, say so in any Claude session ("add ...", "later 4", "drop 4"). The field under the list only starts a clock; it adds nothing to the list. <span id="hList"></span></dd>
+      <dt>What gets recorded without you</dt>
+      <dd>Your Claude sessions are logged every 15 minutes, named after the session. Those entries are marked "auto" and cannot be edited here, because the next sync rewrites them. Anything away from Claude (a call, the gym, a drive) is recorded only if you tap it or add it afterwards. <span id="hAuto"></span></dd>
+      <dt>Left something running?</dt>
+      <dd>After 3 hours the card asks whether you are still on it. After 12 hours it is closed at its likely end (when the next thing was recorded, or 2 hours in) and listed under Record as "closed for you", where you can correct it.</dd>
+      <dt>The record</dt>
+      <dd>Facts only: minutes and what they went to. No scores, no streaks, nothing to keep up.</dd>
+      <dt>Saving</dt>
+      <dd><span id="hSync"></span></dd>
+    </dl>
+    <div class="sbtns"><button class="primary" type="button" id="helpDone">Close</button></div>
+  </div>
+</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
 <script>
   var SUPABASE_URL = "https://snglqwfngmkhxtsvxuvp.supabase.co";
   var SUPABASE_KEY = "sb_publishable_HHHnwWx1BJ8l4uMbxt1XjQ_Mfwekcod";
   var SB = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-  // ---- one Dock icon, two versions ----
-  // Both apps sit inside the installed PWA's scope (/cadence-web/), so switching
-  // navigates within the same window. The choice is remembered in localStorage,
-  // which is shared per-origin, so either app can read it. The sessionStorage
-  // guard allows at most ONE redirect per launch — no ping-pong loops.
+  // ---- one Dock icon, two versions (standalone only) ----
+  // Inside Limitless the shell decides which view shows, so the redirect never
+  // fires there. Standalone, the choice lives in localStorage (shared per
+  // origin); the sessionStorage guard allows at most one redirect per launch.
   var VIEW = "lite";
-  // Inside Limitless the shell owns the brand bar, settings and which view is
-  // shown, so the version redirect must never fire there (it used to swap the
-  // pane to the full app whenever cadence_view said "full").
   var EMBEDDED = (function(){ try{ return window.top !== window; }catch(e){ return true; } })();
   if(EMBEDDED) document.documentElement.classList.add("embedded");
   var REDIRECTING = (function(){
@@ -372,7 +481,7 @@
       var want = localStorage.getItem("cadence_view");
       if(want && want !== VIEW && !sessionStorage.getItem("cad_switched")){
         sessionStorage.setItem("cad_switched", "1");
-        location.replace(want === "lite" ? "lite/" : "../");
+        location.replace("../");
         return true;
       }
     }catch(e){}
@@ -380,76 +489,90 @@
   })();
   function switchVersion(v){
     try{ localStorage.setItem("cadence_view", v); sessionStorage.setItem("cad_switched","1"); }catch(e){}
-    if(v !== VIEW) location.href = (v === "lite" ? "lite/" : "../");
+    if(v !== VIEW) location.href = "../";
   }
 
-  // TRACKER MODE (2026-09-04). Cadence Lite records WHICH task you're on and
-  // WHEN. Tap a task = you're on it; tap another = switch (the previous block
-  // closes with its measured minutes); tap the lit one = off. The timer is now
-  // an optional chime. Rows are the full app's stopwatch shape, so the full app,
-  // the companion and ~/Dev/cadence/track.py all read and write the same thing:
-  //   state.mode = "stopwatch", state.due_at = START anchor, block_total = 0,
-  //   blocks.mode = "stopwatch", interval_min = measured minutes once closed.
-  var UID = null, EMAIL = "", st = null, TODAY = [], TASKS = [], FROGS = [], busy = false;
-  var PLANB = [], DONE_TODAY = [];     // today's scheduled blocks (close-day/open-day push them) + tasks finished today
-  var FROG_OK = false;                 // frogs table present
-  var PLAN_OK = false;                 // plan_blocks table present
-  var tickTimer = null, pollTimer = null, audioCtx = null;
-  var OFFBOOT = false;
-  var SHOW_N = 14;                     // task rows before "+N more"
-  var JUST_ADDED = {};                 // ids added this visit: always shown, so a new task never vanishes under "+N more"
-  var TAG_ORDER = {focus:0, vix:1, adhoc:2, also:3, personal:4, unranked:8};
-  var GROUP_LABEL = {ranked:"Ranked today", focus:"Focus", vix:"VIX", adhoc:"Added on the fly",
-                     also:"Also", personal:"Personal", unranked:"Not ranked", untagged:"Other"};
+  // DATA SHAPE (shared with the full app's stopwatch mode, track.py, the
+  // companion and claude_sync.py; do not change it here alone):
+  //   state.mode = "stopwatch", state.due_at = START anchor, block_total = 0
+  //   blocks.mode = "stopwatch", interval_min = measured minutes once closed
+  //   tasks.tag "sd|band|id|due|dot|short" = a row mirrored from the Should Do
+  //   list by ~/Dev/cadence/should_mirror.py (priority = its number on the list)
+  //   blocks.meta = "work" = written by claude_sync.py from a Claude session
+  var UID = null, EMAIL = "", st = null, busy = false, OFFBOOT = false;
+  var TODAY = [], TASKS = [], FROGS = [], PLANB = [], DONE_TODAY = [];   // filled by the offline layer below
+  var PLAN_OK = false, READY = false, LIST_ERR = false;
+  var tickTimer = null, pollTimer = null, extTimer = null, audioCtx = null;
+  var DAY = "";                        // the local day everything on screen belongs to
+  var OPT = null;                      // what the screen should say while a tap is being saved
+  var UNDO = null;                     // {text, run}: the last action, until the next one
+  var KEEP = {};                       // block ids the user said "still on it" about (asked once each)
+  var SIG = {};                        // what each part of the screen last drew, so nothing is rebuilt needlessly
+  var LONG_H = 3, STALE_H = 12, TIMER_GRACE_MIN = 30, GUESS_CAP_H = 2;
 
   function $(id){ return document.getElementById(id); }
   function el(t,c,x){ var e=document.createElement(t); if(c)e.className=c; if(x!=null)e.textContent=x; return e; }
-  function hm(ts){ var d=new Date(ts); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
-  function hmin(m){ m=Math.round(m||0); var h=Math.floor(m/60); return h>0?(h+"h "+String(m%60).padStart(2,"0")+"m"):(m+"m"); }
+  function pad(n){ return String(n).padStart(2,"0"); }
+  function hm(ts){ var d=new Date(ts); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+  function hmin(m){ m=Math.max(0,Math.round(m||0)); var h=Math.floor(m/60); return h>0?(h+"h "+pad(m%60)+"m"):(m+"m"); }
   function clockUp(sec){ sec=Math.max(0,Math.floor(sec)); var h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s=sec%60;
-    return h>0 ? (h+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")) : (String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")); }
-  function dayKey(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-  function todayStartISO(){ var d=new Date(); d.setHours(0,0,0,0); return d.toISOString(); }
+    return h>0 ? (h+":"+pad(m)+":"+pad(s)) : (pad(m)+":"+pad(s)); }
+  function dayKeyOf(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+  function dayKey(){ return dayKeyOf(new Date()); }
+  function dayStartMs(off){ var d=new Date(); d.setHours(0,0,0,0); if(off) d.setDate(d.getDate()+off); return d.getTime(); }
+  function todayStartISO(){ return new Date(dayStartMs(0)).toISOString(); }
   function cap(s){ s=(s||"").trim(); return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
-  function trunc(s,n){ s=s||""; return s.length>n ? s.slice(0,n)+"…" : s; }
-  function esc(t){ var d=document.createElement("div"); d.textContent=t||""; return d.innerHTML; }
+  function norm(s){ s=(s||"").toLowerCase();
+    try{ return s.replace(/[^\p{L}\p{N}\p{Extended_Pictographic}]+/gu," ").trim(); }catch(e){ return s.replace(/[^a-z0-9\u00c0-\u024f]+/g," ").trim(); } }
+  function ms(ts){ return ts ? Date.parse(ts) : NaN; }
 
-  // ---------------- prefs ----------------
-  var DEF = {theme:"dark", sound:true, chime:20, showAll:false};
+  // ---------------- prefs (per device) ----------------
+  var DEF = {theme:"auto", sound:false, chime:0, keys:true, tab:"plan",       // no sound unless it is turned on
+             routines:[{name:"Meditate", min:10},{name:"Exercise", min:20}]};
   var prefs = (function(){
-    try{ var p=JSON.parse(localStorage.getItem("cadlite_prefs")||"{}"), o=JSON.parse(JSON.stringify(DEF));
-      if(p.theme==="light"||p.theme==="dark") o.theme=p.theme;
-      if(typeof p.sound==="boolean") o.sound=p.sound;
-      if(typeof p.chime==="number" && p.chime>=0) o.chime=p.chime;
-      if(typeof p.showAll==="boolean") o.showAll=p.showAll;
-      return o;
-    }catch(e){ return JSON.parse(JSON.stringify(DEF)); }
+    var o=JSON.parse(JSON.stringify(DEF));
+    try{ var p=JSON.parse(localStorage.getItem("cadlite_prefs")||"{}");
+      if(p.theme==="light"||p.theme==="dark"||p.theme==="auto") o.theme=p.theme;
+      if(typeof p.sound==="boolean" && p.v===2) o.sound=p.sound;                // the old default of "on" is not carried over
+      if(typeof p.chime==="number" && p.chime>=0 && p.v===2) o.chime=p.chime;   // the old default of 20 is not carried over
+      if(typeof p.keys==="boolean") o.keys=p.keys;
+      if(p.tab==="plan"||p.tab==="record") o.tab=p.tab;
+      if(Array.isArray(p.routines)) o.routines=p.routines.filter(function(r){ return r && typeof r.name==="string" && r.name.trim() && r.min>0; })
+        .slice(0,4).map(function(r){ return {name:r.name.trim().slice(0,24), min:Math.min(600,Math.round(r.min))}; });
+    }catch(e){}
+    return o;
   })();
-  function savePrefs(){ try{ localStorage.setItem("cadlite_prefs", JSON.stringify(prefs)); }catch(e){} }
-  function applyPrefs(){
-    document.documentElement.setAttribute("data-theme", prefs.theme);
+  function savePrefs(){ try{ localStorage.setItem("cadlite_prefs", JSON.stringify(Object.assign({v:2}, prefs))); }catch(e){} }
+  var DARKMQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function themeNow(){ return prefs.theme==="auto" ? ((DARKMQ && !DARKMQ.matches) ? "light" : "dark") : prefs.theme; }
+  function applyTheme(){
+    var t=themeNow();
+    document.documentElement.setAttribute("data-theme", t);
     var tc=document.querySelector('meta[name="theme-color"]');
-    if(tc) tc.setAttribute("content", prefs.theme==="light" ? "#F5F4F1" : "#0B0D12");
-    $("thDark").classList.toggle("on", prefs.theme==="dark");
-    $("thLight").classList.toggle("on", prefs.theme==="light");
-    $("swSound").checked = prefs.sound;
-    document.querySelectorAll("#chimeSeg button").forEach(function(b){
-      b.classList.toggle("on", parseInt(b.dataset.chime,10)===prefs.chime);
-    });
+    if(tc) tc.setAttribute("content", t==="light" ? "#F6F5F2" : "#0F1115");
   }
+  if(DARKMQ){ var onScheme=function(){ if(prefs.theme==="auto") applyTheme(); };
+    if(DARKMQ.addEventListener) DARKMQ.addEventListener("change", onScheme); else if(DARKMQ.addListener) DARKMQ.addListener(onScheme); }
+  // what the Limitless shell reads to match its own bar to this pane
+  window.cadenceTheme = function(){ return themeNow(); };
 
-  // ---------------- chime ----------------
-  function unlockAudio(){ if(!audioCtx){ try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } }
+  // ---------------- sound: one soft ding, only if sounds are on ----------------
+  function unlockAudio(){
+    if(!prefs.sound) return;
+    try{ if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+         if(audioCtx.state!=="running") audioCtx.resume(); }catch(e){}       // also WebKit's "interrupted" after a call or lock
+  }
   function chime(){
     if(!prefs.sound || !audioCtx) return;
-    try{ if(audioCtx.state==="suspended") audioCtx.resume(); }catch(e){}
+    try{ if(audioCtx.state!=="running") audioCtx.resume(); }catch(e){}
+    if(audioCtx.state!=="running") return;          // a frozen clock would play the ding late, stacked on the next tap
     try{
       var t=audioCtx.currentTime;
       [880,1174.7].forEach(function(f,i){
         var o=audioCtx.createOscillator(), g=audioCtx.createGain();
         o.frequency.value=f; o.type="sine";
         g.gain.setValueAtTime(0.0001, t+i*0.16);
-        g.gain.exponentialRampToValueAtTime(0.18, t+i*0.16+0.03);
+        g.gain.exponentialRampToValueAtTime(0.16, t+i*0.16+0.03);
         g.gain.exponentialRampToValueAtTime(0.0001, t+i*0.16+0.32);
         o.connect(g); g.connect(audioCtx.destination);
         o.start(t+i*0.16); o.stop(t+i*0.16+0.36);
@@ -457,8 +580,8 @@
     }catch(e){}
   }
   var toastT=null;
-  function toast(m,ms){ var t=$("toast"); t.textContent=m; t.classList.add("show");
-    clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove("show"); }, ms||3000); }
+  function toast(m,msec){ var t=$("toast"); if(!t) return; t.textContent=m; t.classList.add("show");
+    clearTimeout(toastT); toastT=setTimeout(function(){ t.classList.remove("show"); }, msec||3200); }
   // =============== [OB-BEGIN] offline data layer ===============
   // MIRROR: local copy of everything the UI shows, so the app renders offline.
   // OB: outbox of writes made offline, replayed in order on reconnect.
@@ -517,7 +640,7 @@
   function obBadge(){
     var e=$("syncPill"); if(!e) return;
     var n=OB.ops.length;
-    if(n){ e.textContent="⇡ "+n; e.classList.remove("hidden"); e.classList.add("amber"); }
+    if(n){ e.textContent="⇡ not sent yet"; e.title=n+" change"+(n===1?"":"s")+" waiting to be sent"; e.classList.remove("hidden"); e.classList.add("amber"); }
     else if(navigator.onLine===false){ e.textContent="offline"; e.classList.remove("hidden"); e.classList.remove("amber"); }
     else e.classList.add("hidden");
   }
@@ -527,6 +650,7 @@
     OB.ops.push(op); saveOB(); mApply(op); saveMirror(); rebuildFromMirror(false); obBadge();
   }
   async function dbIns(table,row){
+    row=obResolveObj(row);                          // an Undo made offline may still hold temporary ids
     if(!offlineNow()){
       try{ var q=await SB.from(table).insert(row).select().single();
         if(!q.error){ mApply({kind:"ins",table:table,row:q.data}); saveMirror(); return q; }
@@ -537,6 +661,7 @@
     enqueue("ins",table,r); return {data:r,error:null,offline:true};
   }
   async function dbUpd(table,patch,match){
+    patch=obResolveObj(patch); match=obResolveObj(match);
     if(!offlineNow()){
       try{ var q=await SB.from(table).update(patch).match(match);
         if(!q.error){ mApply({kind:"upd",table:table,patch:patch,match:match}); saveMirror(); return q; }
@@ -546,6 +671,7 @@
     enqueue("upd",table,null,patch,match); return {data:null,error:null,offline:true};
   }
   async function dbDel(table,match){
+    match=obResolveObj(match);
     if(!offlineNow()){
       try{ var q=await SB.from(table).delete().match(match);
         if(!q.error){ mApply({kind:"del",table:table,match:match}); saveMirror(); return q; }
@@ -556,11 +682,24 @@
   }
   function obResolveVal(v){ return (typeof v==="number" && v<0 && OB.map[v]!==undefined) ? OB.map[v] : v; }
   function obResolveObj(o){ if(!o) return o; var out={}; for(var k in o){ out[k]=ID_KEYS[k]?obResolveVal(o[k]):o[k]; } return out; }
+  // A temporary id just became a real one: rewrite it everywhere this device
+  // remembers it, so nothing depends on the re-read that follows a drain.
+  function obRemap(table, tid, real){
+    function fix(o){ if(!o) return;
+      if(table==="blocks"){ if(o.active_block_id===tid) o.active_block_id=real; }
+      else if(table==="sessions"){ if(o.active_session_id===tid) o.active_session_id=real; } }
+    var bl=MIRROR.blocks||[];
+    if(table==="blocks") bl.forEach(function(r){ if(r.id===tid) r.id=real; });
+    else if(table==="sessions") bl.forEach(function(r){ if(r.session_id===tid) r.session_id=real; });
+    else if(table==="tasks"){ (MIRROR.tasks||[]).forEach(function(r){ if(r.id===tid) r.id=real; }); bl.forEach(function(r){ if(r.task_id===tid) r.task_id=real; }); }
+    fix(MIRROR.st); if(typeof st!=="undefined" && st!==MIRROR.st) fix(st);
+    try{ if(typeof obRemapHook==="function") obRemapHook(table, tid, real); }catch(e){}
+  }
 
   async function drainOutbox(){
     if(DRAINING || !OB.ops.length || navigator.onLine===false || !UID) return;
-    try{ var s=await SB.auth.getSession(); if(!(s.data && s.data.session)) return; }catch(e){ return; }
-    DRAINING=true;
+    DRAINING=true;                                  // claimed before the first await: two callers must never replay the same queue
+    try{ var s=await SB.auth.getSession(); if(!(s.data && s.data.session)){ DRAINING=false; return; } }catch(e){ DRAINING=false; return; }
     var synced=0, dropped=0;
     try{
       while(OB.ops.length){
@@ -570,7 +709,7 @@
             var row=obResolveObj(op.row), tid=op.row.id;
             if(typeof row.id==="number" && row.id<0) delete row.id;
             res=await SB.from(op.table).insert(row).select().single();
-            if(!res.error && typeof tid==="number" && tid<0) OB.map[tid]=res.data.id;
+            if(!res.error && typeof tid==="number" && tid<0){ OB.map[tid]=res.data.id; obRemap(op.table, tid, res.data.id); saveMirror(); }
           } else if(op.kind==="upd"){
             res=await SB.from(op.table).update(obResolveObj(op.patch)).match(obResolveObj(op.match));
           } else if(op.kind==="del"){
@@ -587,16 +726,18 @@
     } finally { DRAINING=false; }
     saveOB(); obBadge();
     if(!OB.ops.length && (synced||dropped)){
-      OB.map={}; saveOB();
+      var mk=Object.keys(OB.map);                   // the map is kept (an Undo may still hold a temporary id), just not forever
+      if(mk.length>400) mk.sort(function(a,b){ return a-b; }).slice(400).forEach(function(k){ delete OB.map[k]; });   // ids count down: the most negative are the newest, and those stay
+      saveOB();
       toast(dropped ? ("Synced "+synced+" — "+dropped+" couldn't be saved") : "Offline work synced ✓");
       await refresh(); await refreshExt();
     }
   }
   // =============== [OB-END] offline data layer ===============
 
-  // ---------------- auth ----------------
+  // ---------------- sign in ----------------
   async function init(){
-    applyPrefs();
+    applyTheme();
     var res=null; try{ res=await SB.auth.getSession(); }catch(e){}
     var sess=res && res.data && res.data.session;
     if(sess) onLogin(sess);
@@ -607,630 +748,1271 @@
     SB.auth.onAuthStateChange(function(_e,s){ if(s) onLogin(s); else if(!OFFBOOT) showLogin(); });
   }
   function showLogin(){
+    UID=null; LOGGED=null; st=null; OPT=null; UNDO=null; READY=false;
+    try{ ["entrySheet","settings","help"].forEach(function(x){ $(x).classList.add("hidden"); }); $("app").inert=false; $("dock").inert=false; }catch(e){}
     $("app").classList.add("hidden"); $("login").classList.remove("hidden");
     var cu=null; try{ cu=localStorage.getItem("cadlite_uid"); }catch(e){}
-    if(cu) $("offBoot").classList.remove("hidden");
+    $("offBoot").classList.toggle("hidden", !cu);
+  }
+  function showApp(){
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    $("acct").textContent = ""; $("acct2").textContent = EMAIL + (OFFBOOT ? " (offline)" : "");
   }
   function bootOffline(uid){
-    OFFBOOT=true; UID=uid;
+    OFFBOOT=true; UID=uid; DAY=dayKey();
     try{ EMAIL=localStorage.getItem("cadlite_email")||""; }catch(e){ EMAIL=""; }
-    $("acct").textContent=EMAIL+" (offline)";
-    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    showApp();
     loadOB(); loadMirror();
-    FROG_OK=!!(MIRROR.flags && MIRROR.flags.frog);
     PLAN_OK=!!(MIRROR.flags && MIRROR.flags.plan);
     st=MIRROR.st||{interval_min:20, block_index:0};
-    rebuildFromMirror(false); extFromMirror(); render(); obBadge();
+    READY=true;
+    rebuildFromMirror(false); render(); obBadge();
     startTimers();
   }
+  var LOGGED=null;
   async function onLogin(session){
-    OFFBOOT=false;
-    UID=session.user.id; EMAIL=session.user.email||"";
+    if(LOGGED===session.user.id && !OFFBOOT){ return; }        // token refreshes fire this again: nothing to redo
+    LOGGED=session.user.id; OFFBOOT=false;
+    UID=session.user.id; EMAIL=session.user.email||""; DAY=dayKey();
     try{ localStorage.setItem("cadlite_uid",UID); localStorage.setItem("cadlite_email",EMAIL); }catch(e){}
-    $("acct").textContent=EMAIL;
-    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    showApp();
     loadOB(); loadMirror();
-    await ensureState(); await probe(); await refresh(); await refreshExt();
-    applyPrefs(); obBadge(); render();
+    PLAN_OK=!!(MIRROR.flags && MIRROR.flags.plan);
+    if(MIRROR.st){ st=MIRROR.st; render(); }                    // what this device last knew, at once; the network catches up
+    await ensureState(); await probe(); await refresh(); READY=true; await refreshExt();
+    obBadge(); render();
     startTimers();
+    try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   }
   function startTimers(){
     if(!tickTimer) tickTimer=setInterval(tick,1000);
-    if(!pollTimer) pollTimer=setInterval(function(){ refresh(); }, 6000);
-    setInterval(function(){ if(!busy) refreshExt(); }, 30000);   // tasks pushed in by track.py / the syncs
+    if(!pollTimer) pollTimer=setInterval(function(){ if(!document.hidden) refresh(); }, 6000);
+    if(!extTimer) extTimer=setInterval(function(){ if(!document.hidden && !busy) refreshExt(); }, 60000);
   }
-  async function doLogin(){
-    $("loginErr").textContent="";
-    var r=await SB.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value});
-    if(r.error) $("loginErr").textContent=r.error.message;
+  async function doLogin(ev){
+    if(ev) ev.preventDefault();
+    $("loginErr").textContent=""; $("loginBtn").disabled=true;
+    var r=null;
+    try{ r=await SB.auth.signInWithPassword({email:$("email").value.trim(), password:$("password").value}); }
+    catch(e){ r={error:{message:"No connection. Try again when you are online."}}; }
+    $("loginBtn").disabled=false;
+    if(r && r.error) $("loginErr").textContent=r.error.message;
   }
   async function ensureState(){
     var r=null;
     try{ r=await SB.from("state").select("*").eq("user_id",UID).maybeSingle(); }catch(e){ r={error:e}; }
     if(r && r.data){ st=r.data; MIRROR.st=st; saveMirror(); return; }
     if(r && r.error){ st=MIRROR.st||{interval_min:20, block_index:0}; return; }
-    await SB.from("state").insert({user_id:UID, interval_min:20});
-    r=await SB.from("state").select("*").eq("user_id",UID).maybeSingle();
+    try{ await SB.from("state").insert({user_id:UID, interval_min:20}); }catch(e){}
+    try{ r=await SB.from("state").select("*").eq("user_id",UID).maybeSingle(); }catch(e){ r=null; }
     st=(r&&r.data)||{interval_min:20, block_index:0};
     MIRROR.st=st; saveMirror();
   }
   async function probe(){
     var mf=MIRROR.flags||{};
-    try{ var r=await SB.from("frogs").select("id").limit(1);
-      FROG_OK = r.error ? (netErr(r.error) ? !!mf.frog : false) : true; }
-    catch(e){ FROG_OK = netErr(e) ? !!mf.frog : false; }
     try{ var r2=await SB.from("plan_blocks").select("id").limit(1);
       PLAN_OK = r2.error ? (netErr(r2.error) ? !!mf.plan : false) : true; }
     catch(e){ PLAN_OK = netErr(e) ? !!mf.plan : false; }
-    MIRROR.flags={frog:FROG_OK, plan:PLAN_OK}; saveMirror();
+    MIRROR.flags={frog:false, plan:PLAN_OK}; saveMirror();
   }
 
   // ---------------- read ----------------
   function toItem(b){
-    return {id:b.id, sort:b.planned_at, startHM:hm(b.planned_at), endHM:hm(b.logged_at||b.planned_at),
-            planned:(b.planned||"").trim(), rating:(b.rating||"").trim(), minutes:b.interval_min||0,
-            task_id:b.task_id||null, open:b.status!=="logged"};
+    return {id:b.id, sort:b.planned_at, planned:(b.planned||"").trim(), minutes:b.interval_min||0, task_id:b.task_id||null};
   }
+  // state and today's blocks: the fast loop (6 s), so a start made by track.py
+  // or on another device shows up here without a reload
   async function refresh(){
-    if(busy) return;
+    if(busy || !UID) return;
     drainOutbox();
     if(OB.ops.length || navigator.onLine===false){ rebuildFromMirror(true); obBadge(); return; }
-    var sr=await SB.from("state").select("*").eq("user_id",UID).maybeSingle();
-    if(sr.error){ rebuildFromMirror(true); obBadge(); return; }
-    if(sr.data){ st=sr.data; MIRROR.st=st; }
-    var b=await SB.from("blocks").select("*").gte("planned_at", todayStartISO()).order("id");
-    if(b.error){ rebuildFromMirror(true); obBadge(); return; }
-    MIRROR.blocks=b.data||[];
-    TODAY=MIRROR.blocks.filter(function(x){ return x.status==="logged"; }).map(toItem);
-    saveMirror(); obBadge(); render();
+    var lo=todayStartISO(), sr, b, seq=SEQ;
+    function late(){ return busy || seq!==SEQ || OB.ops.length>0; }   // a tap landed while we were reading: its writes win
+    try{
+      sr=await SB.from("state").select("*").eq("user_id",UID).maybeSingle();
+      if(late()) return;
+      if(sr.error){ rebuildFromMirror(true); obBadge(); return; }
+      b=await SB.from("blocks").select("*").or('planned_at.gte."'+lo+'",logged_at.gte."'+lo+'"').order("planned_at").limit(500);
+      if(late()) return;
+      if(b.error){ rebuildFromMirror(true); obBadge(); return; }
+      var rows=b.data||[], stNew=sr.data||st;
+      if(stNew && stNew.active_block_id && !rows.some(function(x){ return x.id===stNew.active_block_id; })){
+        var ab=await SB.from("blocks").select("*").eq("id",stNew.active_block_id).maybeSingle();   // started before midnight
+        if(late()) return;
+        if(ab && ab.data) rows.push(ab.data);
+      }
+      st=stNew; MIRROR.st=st; MIRROR.blocks=rows; READY=true;
+      saveMirror(); obBadge(); render();
+      repairStrays();
+    }catch(e){ rebuildFromMirror(true); obBadge(); }
   }
-  async function refreshExt(){
-    if(offlineNow()){ extFromMirror(); render(); return; }
-    try{
-      // ranked first, so today's list always loads even with hundreds of open
-      // tasks behind it (the limit cuts from the unranked tail)
-      var t=await SB.from("tasks").select("*").eq("status","open")
-        .order("priority",{ascending:true, nullsFirst:false}).order("id",{ascending:false}).limit(300);
-      if(t.error && /priority/i.test(t.error.message||""))
-        t=await SB.from("tasks").select("*").eq("status","open").order("id",{ascending:false}).limit(300);
-      if(!t.error){ TASKS=t.data||[]; MIRROR.tasks=TASKS.slice(); }
-    }catch(e){}
-    if(FROG_OK){
-      try{
-        var y=new Date(Date.now()-864e5);
-        var yk=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
-        var f=await SB.from("frogs").select("*").gte("day",yk).order("day");
-        if(!f.error){ FROGS=f.data||[]; MIRROR.frogs=FROGS.slice(); }
-      }catch(e){}
-    }
+  // the list, the plan and the week: the slow loop (60 s)
+  async function refreshExt(inAction){              // inAction: called from inside act(), after its writes are through
+    if(!UID) return;
+    if(offlineNow()){ render(); return; }
+    var lo=todayStartISO(), seq=SEQ, t=null, dn=null, pb=null, wk=null;
+    // "sd%" brings the shown rows (sd|), ticks the list already knows (sdd|) and parked ones (sdx|); the screen sorts them out
+    try{ t=await SB.from("tasks").select("*").eq("status","open").like("tag","sd%").order("priority",{ascending:true}).limit(300); }catch(e){}
+    try{ dn=await SB.from("tasks").select("id,name,tag,completed_at").eq("status","done").gte("completed_at", lo)
+        .order("completed_at",{ascending:false}).limit(60); }catch(e){}
     if(PLAN_OK){
-      try{
-        var pb=await SB.from("plan_blocks").select("*").eq("day",dayKey()).order("start_at");
-        if(!pb.error){ PLANB=pb.data||[]; MIRROR.plan_blocks=PLANB.slice(); }
-      }catch(e){}
+      try{ pb=await SB.from("plan_blocks").select("*").gte("end_at", lo).lt("start_at", new Date(dayStartMs(1)).toISOString()).order("start_at").limit(80); }catch(e){}
     }
-    try{
-      var dn=await SB.from("tasks").select("id,name,completed_at").eq("status","done")
-        .gte("completed_at", todayStartISO()).order("completed_at",{ascending:false});
-      if(!dn.error){ DONE_TODAY=dn.data||[]; MIRROR.done_today=DONE_TODAY.slice(); }
-    }catch(e){}
+    try{ wk=await SB.from("blocks").select("*").gte("planned_at", new Date(dayStartMs(-6)).toISOString()).eq("status","logged").order("planned_at").limit(1500); }catch(e){}
+    if((!inAction && (busy || seq!==SEQ)) || offlineNow()){ render(); return; }   // a tap landed meanwhile: keep what the tap did, read again next round
+    if(t && !t.error){ MIRROR.tasks=t.data||[]; MIRROR.ext_at=new Date().toISOString(); LIST_ERR=false; } else LIST_ERR=true;
+    if(dn && !dn.error) MIRROR.done_today=dn.data||[];
+    if(pb && !pb.error) MIRROR.plan_blocks=pb.data||[];
+    if(wk && !wk.error) MIRROR.week=wk.data||[];
     saveMirror(); render();
   }
 
-  // ---------------- derived ----------------
-  function rankKey(t){
-    var pr=(t.priority==null)?999:t.priority;
-    var tg=TAG_ORDER[(t.tag||"").toLowerCase()]; if(tg==null) tg=6;
-    return [pr, tg, -(t.id||0)];
-  }
-  function sortedTasks(){
-    return TASKS.slice().sort(function(a,b){ var ka=rankKey(a), kb=rankKey(b);
-      for(var i=0;i<3;i++){ if(ka[i]!==kb[i]) return ka[i]-kb[i]; } return 0; });
-  }
-  function groupOf(t){ if(t.priority!=null) return "ranked"; return (t.tag||"").toLowerCase()||"untagged"; }
+  // ---------------- what the data says ----------------
+  function blocksAll(){ return MIRROR.blocks||[]; }
+  // claude_sync.py wrote it: meta "work", no task, and its due_at equals its start (Classic's hand-tagged work blocks differ there)
+  function isAuto(b){ return b.meta==="work" && !b.task_id && (!b.due_at || ms(b.due_at)===ms(b.planned_at)); }
   function activeBlock(){
-    if(!st||!st.active_block_id) return null;
-    return (MIRROR.blocks||[]).filter(function(b){ return b.id===st.active_block_id; })[0]||null;
+    if(!st||st.active_block_id==null) return null;
+    return blocksAll().filter(function(b){ return b.id===st.active_block_id; })[0]||null;
   }
-  // The one derived fact everything renders from. Timer-mode blocks (started
-  // in the full app) still show, counting up from their real start; nothing
-  // here ever fires a blocking sheet.
-  function status(){
-    var now=Date.now();
+  var LINKS=(function(){ try{ return JSON.parse(localStorage.getItem("cadlite_links")||"{}")||{}; }catch(e){ return {}; } })();
+  function linkPlan(blockId, planId){
+    LINKS[blockId]=planId; var ks=Object.keys(LINKS);
+    if(ks.length>30) ks.slice(0, ks.length-30).forEach(function(k){ delete LINKS[k]; });
+    try{ localStorage.setItem("cadlite_links", JSON.stringify(LINKS)); }catch(e){}
+  }
+  try{ KEEP=JSON.parse(sessionStorage.getItem("cadlite_keep")||"{}")||{}; }catch(e){ KEEP={}; }
+  // The one fact the screen is drawn from: are you on something, since when.
+  function rawStatus(now){
+    now=now||Date.now();
     if(!st || !st.active_session_id) return {on:false};
-    var anchor = st.due_at ? new Date(st.due_at).getTime() : now;
+    var anchor = st.due_at ? ms(st.due_at) : now;
     var timer = (st.mode!=="stopwatch") && (st.block_total>0);
     var b=activeBlock();
-    var startMs = (b && b.planned_at) ? new Date(b.planned_at).getTime() : (timer ? anchor-(st.block_total*1000) : anchor);
-    return {on:true, plan:(st.block_plan||"").trim(), startMs:startMs, elapsedSec:Math.max(0,(now-startMs)/1000),
-            timer:timer, endMs: timer ? anchor : null, blockId:st.active_block_id, taskId:(b&&b.task_id)||null};
+    var startMs = (b && b.planned_at) ? ms(b.planned_at) : (timer ? anchor-(st.block_total*1000) : anchor);
+    // Classic writes pause_remaining=0 when it pauses a stopwatch, so only a timer pause is believed
+    var paused=!!st.paused && timer, elapsed=Math.max(0,(now-startMs)/1000);
+    if(paused) elapsed = timer ? Math.max(0,(st.block_total||0)-(st.pause_remaining||0)) : (st.pause_remaining||0);
+    var stale = !paused && (timer ? (now-anchor) > TIMER_GRACE_MIN*60000 : elapsed > STALE_H*3600);
+    var long = !paused && !timer && elapsed > LONG_H*3600;
+    return {on:true, plan:(st.block_plan||(b&&b.planned)||"").trim(), startMs:startMs, elapsedSec:elapsed, timer:timer,
+            endMs: timer ? anchor : null, blockId:st.active_block_id, taskId:(b&&b.task_id)||null, paused:paused,
+            stale:stale, long:long, planId:LINKS[st.active_block_id]||null};
   }
-  // Host contract for the Limitless shell, which makes sound follow focus.
-  // Being "on" a task counts as focus (tracker blocks have no end, so sound
-  // runs until Off/Done); a full-app timer block counts until its end time.
+  function status(now){
+    now=now||Date.now();
+    if(OPT){
+      if(!OPT.on) return {on:false, pending:true};
+      return {on:true, plan:OPT.plan, startMs:OPT.startMs, elapsedSec:Math.max(0,(now-OPT.startMs)/1000), timer:false, endMs:null,
+              blockId:null, taskId:OPT.taskId||null, paused:false, stale:false, long:false, planId:OPT.planId||null, pending:true};
+    }
+    return rawStatus(now);
+  }
+  // Host contract for the Limitless shell (sound follows focus). `on` stays
+  // true across a switch, and is false for anything left running.
   window.cadenceFocusStatus = function(){
     try{
       var s=status();
-      var live = s.on && !(s.timer && s.endMs && Date.now()>=s.endMs);
-      return {version:1, ready:!!st, on:!!live, paused:false, label:s.on?(s.plan||""):"", endMs:s.timer?s.endMs:null};
+      var live = s.on && !s.stale && !(s.timer && s.endMs && Date.now()>=s.endMs);
+      return {version:1, ready:!!st && READY, on:!!live, paused:!!(s.on && s.paused), label:s.on?(s.plan||""):"", endMs:(s.on&&s.timer)?s.endMs:null};
     }catch(e){ return {version:1, on:false, paused:false, label:"", endMs:null}; }
   };
-  function isActiveTask(t,s){
-    if(!s.on) return false;
-    if(s.taskId) return t.id===s.taskId;
-    return (t.name||"").trim().toLowerCase()===s.plan.toLowerCase();
+
+  // -- the Should Do list (rows mirrored by should_mirror.py) --
+  // "sd|" = on the list. "sdd|" = the list has recorded it done; an OPEN "sdd|" row is one you
+  // un-ticked here, shown again until the mirror puts it back on the list.
+  function sd(t){
+    var p=(t.tag||"").split("|");
+    if(p[0]!=="sd" && p[0]!=="sdd") return null;
+    return {prefix:p[0], band:p[1]||"", id:p[2]||"", due:p[3]||"", dot:p[4]||"", short:p.slice(5).join("|").trim()};
   }
-  function minutesByTask(){
-    var byId={}, byName={}, s=status();
-    function add(id,name,m){ if(id) byId[id]=(byId[id]||0)+m; var k=(name||"").trim().toLowerCase(); if(k) byName[k]=(byName[k]||0)+m; }
-    TODAY.forEach(function(it){ if(!it.open) add(it.task_id, it.planned, it.minutes); });
-    if(s.on) add(s.taskId, s.plan, s.elapsedSec/60);
-    return {byId:byId, byName:byName};
+  function labelOf(t){ var m=sd(t); return (m && m.short) || t.name || ""; }
+  var HIDE={};                           // rows ticked a moment ago, hidden while the write is on its way
+  function listTasks(){
+    return (MIRROR.tasks||[]).filter(function(t){ return t.status==="open" && sd(t) && !HIDE[t.id]; })
+      .sort(function(a,b){ return (a.priority==null?999:a.priority)-(b.priority==null?999:b.priority) || a.id-b.id; });
   }
-  function findTask(name){
-    name=(name||"").trim().toLowerCase(); if(!name) return null;
-    var t=TASKS.filter(function(x){ return (x.name||"").trim().toLowerCase()===name; })[0];
-    return t ? t.id : null;
+  function doneToday(){
+    var lo=dayStartMs(0);
+    return (MIRROR.done_today||[]).filter(function(t){ return ms(t.completed_at)>=lo; });
   }
-  // exact -> containing (ranked one wins) -> null. Typed text that matches
-  // nothing becomes a new task, because what you're on must be on the list.
-  function findTaskFuzzy(q){
-    q=(q||"").trim().toLowerCase(); if(!q) return null;
-    var list=sortedTasks();
-    var ex=list.filter(function(x){ return (x.name||"").trim().toLowerCase()===q; })[0]; if(ex) return ex;
-    return list.filter(function(x){ return (x.name||"").toLowerCase().indexOf(q)>=0; })[0]||null;
+  function taskById(id){ return (MIRROR.tasks||[]).filter(function(t){ return t.id===id; })[0]||null; }
+  function dueTxt(d){
+    if(!d) return "";
+    if(d===DAY) return "due today";
+    if(d<DAY) return "";                             // a passed date is not repeated on the row: it would only mark it late
+    var p=d.split("-"); if(p.length<3) return "";
+    return "due "+new Date(+p[0], +p[1]-1, +p[2]).toLocaleDateString(undefined,{month:"short", day:"numeric"});
   }
 
-  // ---------------- the schedule ----------------
-  // close-day / open-day push the day's timed plan into plan_blocks; the card
-  // offers whatever is scheduled now, and "Next" is the next scheduled block.
-  function stripLead(t){ return (t||"").replace(/^[^A-Za-z0-9]*(?:B\d+(?:[–-]B\d+)?\s*[·:.-]\s*)?/, "").trim() || (t||""); }
-  function planNow(t){ for(var i=0;i<PLANB.length;i++){ var b=PLANB[i];
-    if(t>=Date.parse(b.start_at) && t<Date.parse(b.end_at)) return b; } return null; }
-  // Loose: the running block's name comes from the plan title, a task row or
-  // whatever was typed, so an exact match would call half the day "off plan".
-  function sameTitle(a,b){
-    var x=stripLead(a).toLowerCase(), y=stripLead(b).toLowerCase();
-    if(!x || !y) return false;
-    return x.indexOf(y)>=0 || y.indexOf(x)>=0 || x.slice(0,18)===y.slice(0,18);
+  // -- the plan (written by the evening close, pushed by plan_push.py) --
+  function plan(){
+    var lo=dayStartMs(0), hi=dayStartMs(1);
+    return (MIRROR.plan_blocks||[]).filter(function(b){ var s=ms(b.start_at), e=ms(b.end_at); return e>s && s<hi && e>lo; })
+      .sort(function(a,b){ return ms(a.start_at)-ms(b.start_at); });
   }
-  function frogToday(){ var k=dayKey(); return FROGS.filter(function(f){ return f.day===k; })[0]||null; }
-  // What the card offers when you're not on anything: the scheduled block,
-  // else the frog, else the top of the list.
-  // meals, private and holiday blocks get no Start button, whatever kind the schedule gave them
-  function isBreak(b){ return b.kind==="break" || /\b(breakfast|lunch|dinner|meal|personal|thanksgiving|christmas|holiday)\b/i.test(stripLead(b.title)); }
-  function suggestion(now){
-    var b=PLAN_OK ? planNow(now) : null;
-    if(b) return {kind:isBreak(b)?"break":"plan", title:stripLead(b.title), block:b, frog:b.kind==="frog"};
-    var f=frogToday();
-    if(f && !f.done) return {kind:"frog", title:stripLead(f.title), frog:true};
-    var t=sortedTasks()[0];
-    return t ? {kind:"task", title:t.name, task:t} : null;
+  function cleanTitle(t){
+    t=(t||"");
+    try{ t=t.replace(/^[\s\p{Extended_Pictographic}\uFE0F\u200D]+/u, ""); }catch(e){ t=t.replace(/^\s+/, ""); }
+    return t.replace(/^B\d+(?:[–-]B\d+)?\s*[·:.-]\s*/, "").trim() || (t||"").trim();
   }
-  function nextUp(s, now){
-    var cur = s.on ? s.plan : ((suggestion(now)||{}).title||"");
-    if(PLAN_OK){
-      for(var i=0;i<PLANB.length;i++){
-        var b=PLANB[i];
-        if(Date.parse(b.start_at)<=now || (s.on && sameTitle(s.plan, b.title))) continue;
-        return {title:stripLead(b.title), at:b.start_at, block:b, frog:b.kind==="frog", brk:isBreak(b)};
-      }
+  // only a block the schedule calls a break, or one that IS a meal ("Lunch
+  // with Ryan"). "Personal" is private work, and "Christmas sale email" is work.
+  function isBreak(b){ return b.kind==="break" || /^(breakfast|lunch|dinner|break|coffee|nap)\b/i.test(cleanTitle(b.title)); }
+  function planNow(now, P){ P=P||plan(); for(var i=0;i<P.length;i++){ if(now>=ms(P[i].start_at) && now<ms(P[i].end_at)) return P[i]; } return null; }
+  function onThisBlock(s, b){ return !!(s.on && b && (s.planId===b.id || norm(s.plan)===norm(cleanTitle(b.title)))); }
+
+  // -- daily routines --
+  function routineOf(title){
+    var n=norm(title); if(!n) return null;
+    return prefs.routines.filter(function(r){ return norm(r.name)===n; })[0]||null;
+  }
+
+  // -- minutes --
+  function minsToday(b, now){                       // the part of a block that falls today
+    var lo=dayStartMs(0), s=ms(b.planned_at);
+    if(b.status==="logged"){
+      if(s>=lo) return b.interval_min||0;
+      var e=ms(b.logged_at)||s; return Math.max(0, Math.round((e-lo)/60000));
     }
-    var t=sortedTasks().filter(function(x){ return !sameTitle(cur, x.name); })[0];
-    return t ? {title:t.name, task:t} : null;
+    return 0;                                        // the running one is added from status()
+  }
+  function runningToday(s, now){                    // minutes of the running block that fall today; nothing for one left running
+    if(!s.on || s.stale) return 0;
+    if(s.paused) return s.elapsedSec/60;
+    return Math.max(0, (now-Math.max(s.startMs, dayStartMs(0)))/60000);
+  }
+  function loggedToday(){ var lo=dayStartMs(0);
+    return blocksAll().filter(function(b){ return b.status==="logged" && (ms(b.logged_at)||ms(b.planned_at))>lo; }); }
+  function totalToday(s, now){ return loggedToday().reduce(function(a,b){ return a+minsToday(b,now); },0) + runningToday(s, now); }
+
+  // what the card offers when you are not on anything
+  function suggestion(now, P, L){
+    var b=PLAN_OK ? planNow(now, P) : null;
+    if(b) return isBreak(b) ? {kind:"break", title:cleanTitle(b.title), block:b}
+                            : {kind:"plan", title:cleanTitle(b.title), block:b, planId:b.id, frog:b.kind==="frog"};
+    if(L.length) return {kind:"list", title:labelOf(L[0]), task:L[0], taskId:L[0].id, detail:L[0].name};
+    return null;
+  }
+  function nextUp(s, now, P, L, sg){
+    var cur=planNow(now, P);
+    if(s.on && cur && !isBreak(cur) && !onThisBlock(s, cur))
+      return {lbl:"On your plan now", title:cleanTitle(cur.title), block:cur, planId:cur.id, frog:cur.kind==="frog"};
+    for(var i=0;i<P.length;i++){
+      var b=P[i]; if(ms(b.start_at)<=now) continue;
+      var same = s.on && !s.taskId && norm(s.plan)===norm(cleanTitle(b.title));
+      return {lbl:"Next", at:b.start_at, title:cleanTitle(b.title), block:b, planId:b.id, frog:b.kind==="frog", brk:isBreak(b) || same};
+    }
+    var skip = s.on ? s.taskId : (sg && sg.taskId);
+    var t=L.filter(function(x){ return x.id!==skip; })[0];
+    return t ? {lbl:"Next on your list", title:labelOf(t), task:t, taskId:t.id} : null;
+  }
+  function guessEnd(s, now){
+    if(s.timer && s.endMs) return Math.min(now, s.endMs);
+    var cap=s.startMs+GUESS_CAP_H*3600000, best=cap;
+    blocksAll().concat(MIRROR.week||[]).forEach(function(b){ var t=ms(b.planned_at); if(t>s.startMs+60000 && t<best) best=t; });
+    return Math.min(now, best);
   }
 
-  // ---------------- render ----------------
+  // ---------------- drawing ----------------
+  // Each part redraws only when what it shows has changed, so a tap is never
+  // lost to a rebuild and focus stays where it was. The clock digits are the
+  // only thing touched every second.
+  var HELD=0;                                       // when a finger or mouse button went down: do not swap the thing under it
+  ["pointerdown","touchstart"].forEach(function(ev){ document.addEventListener(ev, function(){ HELD=Date.now(); }, {capture:true, passive:true}); });
+  ["pointerup","pointercancel","touchend","touchcancel","blur","contextmenu","visibilitychange"].forEach(function(ev){
+    window.addEventListener(ev, function(){ HELD=0; }, {capture:true, passive:true}); });
+  document.addEventListener("pointermove", function(e){ if(HELD && e.pointerType==="mouse" && e.buttons===0) HELD=0; }, {capture:true, passive:true});
+  function held(){ if(HELD && Date.now()-HELD>4000) HELD=0; return !!HELD; }    // a release that never arrived must not freeze the screen
+  function paint(id, sig, build){
+    if(SIG[id]===sig) return false;
+    if(held()) return false;                        // try again on the next tick
+    var box=$(id), scope=SCOPE[id] ? $(SCOPE[id]) : box, had=false, key=null, act=document.activeElement;
+    if(act && act!==scope && scope.contains(act)){ had=true; key=act.getAttribute("data-k"); }
+    SIG[id]=sig; box.textContent=""; build(box);
+    if(had && !scope.contains(document.activeElement)) refocus(scope, key);
+    return true;
+  }
+  // Keys carry what the control acts on ("done:902"), so after a redraw focus returns only to the same
+  // control for the same thing. Otherwise it rests on the section itself: never on a different action.
+  var SCOPE={nowBtns:"nowCard"};
+  function byKey(scope, key){ var f=null; if(key) [].forEach.call(scope.querySelectorAll("[data-k]"), function(x){ if(!f && x.getAttribute("data-k")===key) f=x; }); return f; }
+  function refocus(scope, key){
+    var f=byKey(scope, key) || (scope.id==="nowCard" ? $("nowTitle") : scope);
+    try{ if(!f.hasAttribute("tabindex") && f.tagName!=="BUTTON" && f.tagName!=="INPUT") f.setAttribute("tabindex","-1"); f.focus({preventScroll:true}); }catch(e){}
+  }
+  function leaving(node){                           // a control about to be hidden: do not let focus fall to the page body
+    var a=document.activeElement; if(a && node.contains(a)){ try{ $("nowTitle").focus({preventScroll:true}); }catch(e){} }
+  }
+  function btn(cls, text, fn, label, key){ var b=el("button", cls, text); b.type="button"; if(label) b.setAttribute("aria-label", label);
+    if(key) b.setAttribute("data-k", key); b.addEventListener("click", fn); return b; }
+  function pre(text){ return el("span","sr",text); }           // read out before the visible text, which stays part of the name
+  function isWide(){ return window.matchMedia && window.matchMedia("(min-width:900px) and (min-height:560px)").matches; }
+  // wide AND tall: the card stays in view while the list scrolls, so no running bar or floating Undo is needed
+  function pinned(){ return window.matchMedia && window.matchMedia("(min-width:900px) and (min-height:800px)").matches; }
+
   function render(){
-    if(!st) return;
-    var s=status(), now=Date.now();
-    $("today").textContent=new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
-    var card=$("nowBar"), btns=$("nowBtns"), prog=null;
-    var cur=PLAN_OK ? planNow(now) : null;
-    card.classList.toggle("on", s.on);
-    btns.innerHTML="";
+    if(!st || !UID) return;
+    var now=Date.now(), s=status(now), P=plan(), L=listTasks();
+    var sg = s.on ? null : suggestion(now, P, L);
+    drawNow(s, now, P, sg);
+    drawUndo();
+    drawAuto(s, now);
+    drawNext(nextUp(s, now, P, L, sg));
+    drawDaily(s, now);
+    drawList(s, now, L);
+    drawRecent(s, L);
+    drawToday(s, now, P);
+    drawDock(s, now);
+    var pad2 = pinned() ? ($("topZone").offsetHeight+10)+"px" : "";
+    if($("colMain").style.scrollPaddingTop!==pad2) $("colMain").style.scrollPaddingTop=pad2;
+    var title = s.on ? (clockUp(s.elapsedSec)+" · "+s.plan) : "Cadence";
+    if(document.title!==title) document.title=title;
+  }
+
+  function targetOf(s, now, P){
+    var r=routineOf(s.plan);
+    if(r) return {kind:"routine", startMs:s.startMs, endMs:s.startMs+r.min*60000, min:r.min};
+    var cur=planNow(now, P);
+    if(cur && onThisBlock(s, cur)) return {kind:"plan", startMs:ms(cur.start_at), endMs:ms(cur.end_at)};
+    if(s.timer && s.endMs) return {kind:"timer", startMs:s.startMs, endMs:s.endMs};
+    return null;
+  }
+  function drawNow(s, now, P, sg){
+    var card=$("nowCard"), sig, tg=null;
+    card.classList.toggle("on", !!s.on);
     if(s.on){
-      var onPlan = !!(cur && sameTitle(s.plan, cur.title));
-      card.classList.remove("frogged");
-      $("nowLbl").textContent = onPlan ? "On it · as planned" : "On it";
-      $("nowTitle").textContent = s.plan || "(untitled)"; $("nowTitle").title = s.plan || "";
+      tg=targetOf(s, now, P);
+      var task = s.taskId ? taskById(s.taskId) : null, m=task && sd(task);
+      var ask = (s.stale || (s.long && !KEEP[s.blockId])) && !s.pending;
+      var sub;
+      if(s.paused) sub="paused in Classic";
+      else if(tg && tg.kind==="routine"){ var over=Math.floor((now-tg.endMs)/60000); sub = over>=0 ? ("of "+tg.min+" min · +"+over+" min") : ("of "+tg.min+" min"); }
+      else if(tg && tg.kind==="plan") sub="this block ends "+hm(tg.endMs);
+      else if(tg && tg.kind==="timer") sub=(now<tg.endMs ? "timer ends " : "timer ended ")+hm(tg.endMs);
+      else sub="";
+      sig=["on", s.plan, task?task.id:"", m?"sd":"", hm(s.startMs), ask?(s.stale?"stale":"long"):"", s.pending?"p":"", s.paused?"z":""].join("|");
+      paint("nowBtns", sig, function(box){
+        $("nowLbl").textContent = s.stale ? "Left running" : (s.paused ? "On it · paused" : "On it");
+        $("nowTitle").textContent = s.plan || "(untitled)";
+        var det=$("nowDetail"), full = task ? (task.name||"") : "";
+        det.textContent = full; det.classList.toggle("hidden", !full || norm(full)===norm(s.plan));
+        $("nowTime").classList.remove("hidden");
+        var sb=$("nowSub"); sb.textContent="";
+        var since=btn("link", "since "+hm(s.startMs), function(){ openEntry("start"); }, "since "+hm(s.startMs)+", change the start time", "since:"+s.blockId);
+        if(s.pending || s.paused) since.disabled=true;
+        sb.appendChild(since);
+        var stx=el("span"); stx.id="nowSubTxt"; sb.appendChild(stx);
+        var a=$("nowAsk"); a.textContent=""; a.classList.toggle("hidden", !ask);
+        if(ask) buildAsk(a, s, now);
+        if(m) box.appendChild(btn("primary", "Done ✓", function(){ doneTask(task); }, "Done: "+s.plan, "done:"+task.id));
+        box.appendChild(btn(m ? "" : "primary", "Stop", function(){ stopTap(); }, "Stop: "+s.plan, "stop:"+s.blockId+s.plan));
+        box.appendChild(btn("quiet", "Discard", function(){ discardTap(); }, "Discard: stop and record nothing", "discard:"+s.blockId+s.plan));
+      });
       $("nowClk").textContent = clockUp(s.elapsedSec);
-      var sub="since "+hm(s.startMs);
-      if(s.timer) sub += (s.endMs>now ? " · timer ends "+hm(s.endMs) : " · timer ended "+hm(s.endMs));
-      else if(onPlan) sub += " · block ends "+hm(cur.end_at);
-      if(!s.timer && prefs.chime>0 && prefs.sound){ var per=prefs.chime*60; sub += " · chime in "+Math.max(1,Math.ceil((per-(s.elapsedSec%per))/60))+"m"; }
-      $("nowSub").textContent=sub;
-      if(onPlan) prog=[Date.parse(cur.start_at), Date.parse(cur.end_at)];
-      else if(s.timer && s.endMs) prog=[s.startMs, s.endMs];
-      var d=el("button","primary","✓ Done"); d.addEventListener("click", doneNow); btns.appendChild(d);
-      var o=el("button","","■ Off"); o.addEventListener("click", goOff); btns.appendChild(o);
-      var x=el("button","linky","discard"); x.addEventListener("click", discardSession); btns.appendChild(x);
+      var stx2=$("nowSubTxt"), want = sub ? " · "+sub : "";
+      if(stx2 && stx2.textContent!==want) stx2.textContent=want;
     } else {
-      var sg=suggestion(now);
-      card.classList.toggle("frogged", !!(sg && sg.frog));
-      if(!sg){
-        $("nowLbl").textContent="Off";
-        $("nowTitle").textContent="Nothing lined up";
-        $("nowClk").textContent="";
-        $("nowSub").textContent="Add a task and it shows up here.";
-      } else {
-        $("nowLbl").textContent = sg.kind==="break" ? "Break" : sg.kind==="plan" ? (sg.frog ? "🐸 Up now · the frog" : "Up now")
-                                : sg.kind==="frog" ? "🐸 Today's frog" : "Top of the list";
-        $("nowTitle").textContent = sg.title; $("nowTitle").title = sg.title;
-        if(sg.block){
-          var left=Math.max(0, (Date.parse(sg.block.end_at)-now)/1000);
-          $("nowClk").textContent = clockUp(left);
-          $("nowSub").textContent = "left · "+hm(sg.block.start_at)+"–"+hm(sg.block.end_at);
-          prog=[Date.parse(sg.block.start_at), Date.parse(sg.block.end_at)];
-        } else { $("nowClk").textContent=""; $("nowSub").textContent=""; }
-        if(sg.kind!=="break"){
-          var go=el("button","primary","▶ Start"); go.addEventListener("click", function(){ startItem(sg); });
-          btns.appendChild(go);
+      var k = sg ? sg.kind : "none", left = (sg && sg.block) ? Math.max(0, Math.ceil((ms(sg.block.end_at)-now)/60000)) : 0;
+      sig=["off", k, sg?sg.title:"", sg&&sg.block?sg.block.id:"", sg&&sg.task?sg.task.id:"", left, s.pending?"p":""].join("|");
+      paint("nowBtns", sig, function(box){
+        $("nowTime").classList.add("hidden"); $("nowAsk").classList.add("hidden"); $("nowAsk").textContent="";
+        var det=$("nowDetail"), lbl=$("nowLbl");
+        if(!sg){
+          lbl.textContent="Nothing lined up";
+          $("nowTitle").textContent="Nothing running";
+          det.textContent="Your plan and your Should Do list show up here when they sync. You can type what you're on below."; det.classList.remove("hidden");
+          return;
         }
+        $("nowTitle").textContent=(sg.frog?"🐸 ":"")+sg.title;
+        if(sg.block){
+          var rng=hm(sg.block.start_at)+"\u2060–\u2060"+hm(sg.block.end_at);
+          lbl.textContent = sg.kind==="break" ? ("Break · "+rng) : ("Now on your plan · "+rng);
+          det.textContent = left+" min left in this block"; det.classList.remove("hidden");
+        } else {
+          lbl.textContent="Top of your list";
+          det.textContent = sg.detail||""; det.classList.toggle("hidden", !sg.detail || norm(sg.detail)===norm(sg.title));
+        }
+        if(sg.kind!=="break") box.appendChild(btn("primary", "Start", function(){ startTap(sg); }, "Start: "+sg.title, "start:"+(sg.block ? "p"+sg.block.id : sg.task ? "t"+sg.task.id : "")));
+      });
+    }
+    var bar=$("nowBar");
+    bar.classList.toggle("hidden", !tg);
+    if(tg) bar.firstChild.style.width=Math.min(100, Math.max(0, 100*(now-tg.startMs)/Math.max(1,tg.endMs-tg.startMs))).toFixed(1)+"%";
+  }
+  // Something has been running a long time. Asked once, inline, in plain words.
+  function buildAsk(a, s, now){
+    var g=guessEnd(s, now), gd=new Date(g);
+    var sinceDay = dayKeyOf(new Date(s.startMs))===DAY ? "" : new Date(s.startMs).toLocaleDateString(undefined,{weekday:"short", month:"short", day:"numeric"})+" ";
+    a.appendChild(el("div", null, "This has been running since "+sinceDay+hm(s.startMs)+(s.stale ? ". It will be recorded as ending at the time below, unless you change it."
+                                                                                      : ". Still on it? If not, it will be recorded as ending at the time below.")));
+    var row=el("div","row");
+    if(!s.stale) row.appendChild(btn("", "Still on it", function(){ leaving($("nowAsk")); KEEP[s.blockId]=1; try{ sessionStorage.setItem("cadlite_keep", JSON.stringify(KEEP)); }catch(e){} SIG.nowBtns=null; render(); }));
+    var lab=el("label","sr","It ended at"); lab.setAttribute("for","askEnd"); row.appendChild(lab);
+    var ti=el("input"); ti.type="time"; ti.id="askEnd"; ti.value=pad(gd.getHours())+":"+pad(gd.getMinutes()); row.appendChild(ti);
+    var orig=ti.value;
+    row.appendChild(btn("primary", "It ended then", function(){
+      var p=(ti.value||"").split(":"); if(p.length<2) return;
+      var d=new Date(g);                                                          // untouched: the exact guess, to the second
+      if(ti.value!==orig){ d=new Date(s.startMs); d.setHours(+p[0], +p[1], 0, 0); if(d.getTime()<=s.startMs) d=new Date(d.getTime()+86400000); }
+      if(d.getTime()>Date.now() || d.getTime()<=s.startMs){ toast("That time is not between the start and now."); return; }
+      stopTap(d);
+    }));
+    a.appendChild(row);
+  }
+  function drawUndo(){
+    var u=(UNDO && PENDING===0) ? UNDO : null, bar=$("undoBar");   // never offered while something newer is still saving
+    var float = !!u && !heroSeen && !pinned(), sig=(u?u.text:"")+"|"+(float?"f":"")+(float && status().on ? "d" : "");
+    if(SIG.undo===sig) return;
+    SIG.undo=sig;
+    if(!u) leaving(bar);
+    bar.classList.toggle("hidden", !u); bar.classList.toggle("float", float);
+    bar.style.bottom = float ? "calc("+(status().on ? 76 : 12)+"px + env(safe-area-inset-bottom))" : "";   // above the running bar when there is one
+    if(u) $("undoTxt").textContent=u.text;
+  }
+  // ids made offline become real ones when the queue is sent: carry what was keyed by them
+  function obRemapHook(table, tid, real){
+    if(table!=="blocks") return;
+    if(LINKS[tid]!=null){ LINKS[real]=LINKS[tid]; delete LINKS[tid]; try{ localStorage.setItem("cadlite_links", JSON.stringify(LINKS)); }catch(e){} }
+    if(KEEP[tid]){ KEEP[real]=1; delete KEEP[tid]; }
+    ["r"+tid].forEach(function(k){ if(FIRED[k]){ FIRED["r"+real]=1; } });
+  }
+  // One line of fact under the card: minutes today, things done, the last thing recorded.
+  function drawAuto(s, now){
+    var total=Math.floor(totalToday(s, now)), D=doneToday().length, last=null;
+    blocksAll().forEach(function(b){ if(b.status==="logged" && ms(b.logged_at)>dayStartMs(0) && (!last || ms(b.logged_at)>ms(last.logged_at))) last=b; });
+    var show = total>=1 || D>0;
+    $("autoLine").classList.toggle("hidden", !show);
+    paint("autoLine", show ? [total, D, (!s.on && last) ? last.planned+hm(last.logged_at) : ""].join("|") : "", function(box){
+      if(!show) return;
+      box.appendChild(pre("Open the record. "));
+      box.appendChild(el("b", null, hmin(total))); box.appendChild(document.createTextNode(" recorded today"));
+      if(D){ box.appendChild(document.createTextNode(" · ")); box.appendChild(el("b", null, String(D))); box.appendChild(document.createTextNode(" done")); }
+      if(!s.on && last) box.appendChild(document.createTextNode(" · last: "+last.planned+" until "+hm(last.logged_at)));
+    });
+  }
+  function openRecord(){
+    prefs.tab="record"; savePrefs(); render();
+    try{ $("tabRecord").scrollIntoView({block:"start", behavior:"auto"}); $("tabRecord").focus({preventScroll:true}); }catch(e){}
+  }
+  function drawNext(n){
+    var sig = n ? [n.lbl, n.at||"", n.title, n.brk?"b":"", n.block?n.block.id:"", n.task?n.task.id:""].join("|") : "";
+    if(SIG.next!==sig && !held()) $("nextRow").classList.toggle("hidden", !n);
+    paint("nextRow", sig, function(box){
+      if(!n) return;
+      var tx=el("span","tx");
+      tx.appendChild(el("span","eyebrow", n.lbl+(n.at ? " · "+hm(n.at) : "")));
+      var nn=el("span","n",(n.frog?"🐸 ":"")+n.title); nn.title=n.title; tx.appendChild(nn);
+      box.appendChild(tx);
+      if(!n.brk) box.appendChild(btn("", "Start", function(){ startTap(n); }, "Start now: "+n.title, "next:"+(n.block ? "p"+n.block.id : n.task ? "t"+n.task.id : "")));
+    });
+  }
+  function routineMin(r, s, now){
+    var m=0; loggedToday().forEach(function(b){ if(!isAuto(b) && routineOf(b.planned)===r) m+=minsToday(b, now); });
+    if(s.on && routineOf(s.plan)===r) m+=runningToday(s, now);
+    return m;
+  }
+  function drawDaily(s, now){
+    var rs=prefs.routines;
+    $("dailySec").classList.toggle("hidden", !rs.length);
+    var sig=rs.map(function(r){ var on=s.on && routineOf(s.plan)===r; return r.name+":"+r.min+":"+(on?"on":"")+":"+Math.floor(routineMin(r,s,now)); }).join("|");
+    paint("dailyRow", sig, function(box){
+      rs.forEach(function(r){
+        var on=s.on && routineOf(s.plan)===r, m=Math.floor(routineMin(r, s, now)), did=m>=r.min;
+        var b=el("button","chip"+(on?" on":"")+(did?" did":"")); b.type="button";
+        b.appendChild(el("span", null, r.name));
+        b.appendChild(el("span","m", on ? (m+" of "+r.min+" min · stop") : did ? ("✓ "+m+" min") : m>0 ? (m+" of "+r.min+" min") : (r.min+" min")));
+        b.setAttribute("aria-pressed", on?"true":"false"); b.setAttribute("data-k", "rt:"+r.name);
+        b.addEventListener("click", function(){ if(on) stopTap(); else startTap({title:r.name}); });
+        box.appendChild(b);
+      });
+    });
+  }
+  function minsByTask(s, now){
+    var out={}; loggedToday().forEach(function(b){ if(b.task_id) out[b.task_id]=(out[b.task_id]||0)+minsToday(b, now); });
+    if(s.on && s.taskId) out[s.taskId]=(out[s.taskId]||0)+runningToday(s, now);
+    return out;
+  }
+  var BAND={need:"Need", should:"Should", next:"Next"};
+  function drawList(s, now, L){
+    var mt=minsByTask(s, now);
+    var sig=L.map(function(t){ return [t.id, t.priority, t.tag, t.name, Math.floor(mt[t.id]||0), (s.on&&s.taskId===t.id)?"on":""].join("~"); }).join("|")+"#"+(MIRROR.ext_at?1:0)+(LIST_ERR?"e":"");
+
+    paint("taskList", sig, function(box){
+      if(!L.length){
+        box.appendChild(el("div","empty", MIRROR.ext_at ? "Nothing on the list right now. It fills from your Should Do file whenever the list changes."
+                                                        : LIST_ERR ? "Could not load the list. Trying again." : "Loading your list…"));
+        return;
       }
-    }
-    var pb=$("nowProg");
-    pb.classList.toggle("hidden", !prog);
-    if(prog) pb.firstChild.style.width=Math.min(100, Math.max(0, 100*(now-prog[0])/Math.max(1,prog[1]-prog[0]))).toFixed(1)+"%";
-    renderNext(nextUp(s, now));
-    renderTasks(); renderToday();
-  }
-  function renderNext(n){
-    var box=$("nextRow"); box.innerHTML="";
-    box.classList.toggle("hidden", !n);
-    if(!n) return;
-    box.appendChild(el("span","lbl","Next"));
-    if(n.at) box.appendChild(el("span","nt",hm(n.at)));
-    var nn=el("span","nn",(n.frog?"🐸 ":"")+n.title); nn.title=n.title;
-    box.appendChild(nn);
-    if(!n.brk){
-      var b=el("button","","▶"); b.title="Start it now";
-      b.addEventListener("click", function(){ startItem(n); });
-      box.appendChild(b);
-    }
-  }
-
-  function taskRow(t, on, mins, frog){
-    var row=el("div","item task"+(on?" on":"")+(frog?" frogrow":""));
-    var c=el("button","chk","✓"); c.title="Finished";
-    c.addEventListener("click", function(e){ e.stopPropagation(); finishTask(t); });
-    row.appendChild(c);
-    if(frog) row.appendChild(el("span","fe","🐸"));
-    else if(t.priority!=null) row.appendChild(el("span","pr","#"+t.priority));
-    var nm=el("span","n",frog ? stripLead(t.name) : t.name); nm.title=t.name;   // full text when the hub clamps it
-    row.appendChild(nm);
-    var m = mins.byId[t.id]!=null ? mins.byId[t.id] : (mins.byName[(t.name||"").trim().toLowerCase()]||0);
-    if(m>=1) row.appendChild(el("span","m",hmin(m)+" today"));
-    row.appendChild(el("span","go", on?"●":"▶"));
-    row.addEventListener("click", function(){ if(on) goOff(); else switchTo(t.name, t.id); });
-    return row;
-  }
-  // a frog with no matching task still gets a row: tap = on it, ✓ = swallowed
-  function frogRow(f, s){
-    var title=stripLead(f.title), on=s.on && sameTitle(s.plan, title);
-    var row=el("div","item task frogrow"+(on?" on":""));
-    var c=el("button","chk","✓"); c.title="Frog swallowed";
-    c.addEventListener("click", function(e){ e.stopPropagation(); eatFrog(); });
-    row.appendChild(c);
-    row.appendChild(el("span","fe","🐸"));
-    var nm=el("span","n",title); nm.title=title; row.appendChild(nm);
-    row.appendChild(el("span","go", on?"●":"▶"));
-    row.addEventListener("click", function(){ if(on) goOff(); else switchTo(title, findTask(title)); });
-    return row;
-  }
-  function renderTasks(){
-    var box=$("taskList"); box.innerHTML="";
-    var list=sortedTasks(), s=status(), mins=minutesByTask(), f=frogToday();
-    $("taskCount").textContent = list.length ? (list.length+(list.length>=300?"+":"")+" open") : "";   // the load stops at 300
-    if(f && !f.done){
-      box.appendChild(el("div","grp","Today's frog"));
-      var ft=list.filter(function(t){ return sameTitle(t.name, f.title); })[0];
-      if(ft){ box.appendChild(taskRow(ft, isActiveTask(ft,s), mins, true)); list=list.filter(function(t){ return t!==ft; }); }
-      else box.appendChild(frogRow(f, s));
-    }
-    if(!list.length){
-      if(!box.childNodes.length) box.appendChild(el("div","empty","No open tasks. Add one above, or they sync in from your list."));
-      $("moreBtn").classList.add("hidden"); return;
-    }
-    var shown = prefs.showAll ? list : list.slice(0,SHOW_N);
-    if(!prefs.showAll){                    // the task you're on, and ones just added, are always visible
-      list.forEach(function(t){ if(shown.indexOf(t)<0 && ((s.on && isActiveTask(t,s)) || JUST_ADDED[t.id])) shown.push(t); });
-    }
-    var last=null;
-    shown.forEach(function(t){
-      var g=groupOf(t);
-      if(g!==last){ box.appendChild(el("div","grp",GROUP_LABEL[g]||g)); last=g; }
-      box.appendChild(taskRow(t, isActiveTask(t,s), mins));
+      var last=null;
+      L.forEach(function(t, i){
+        var m=sd(t), on=s.on && s.taskId===t.id, label=labelOf(t);
+        if(m.band!==last){ box.appendChild(el("div","grp", BAND[m.band]||m.band)); last=m.band; }
+        var row=el("div","row"+(on?" on":""));
+        var main=el("button","main"); main.type="button"; main.title=t.name||""; main.setAttribute("data-k", "row:"+t.id);
+        main.appendChild(pre(on ? "On it: " : "Start: "));
+        main.appendChild(el("span","k", t.priority!=null ? String(t.priority) : "·"));   // the same number the list and the phone use
+        var tx=el("span","tx"); tx.appendChild(el("span","a", (m.dot?m.dot+" ":"")+label));
+        var bits=[]; if(on) bits.push("on it"); var d=dueTxt(m.due); if(d) bits.push(d);
+        var mins=Math.floor(mt[t.id]||0); if(mins>=1) bits.push(hmin(mins)+" today");
+        if(bits.length) tx.appendChild(el("span","b", bits.join(" · ")));
+        main.appendChild(tx);
+        main.addEventListener("click", function(){ if(!on) startTap({title:label, task:t, taskId:t.id}); });
+        row.appendChild(main);
+        var c=el("button","side"); c.type="button"; c.setAttribute("aria-label", "Mark done: "+label); c.title="Mark done"; c.setAttribute("data-k", "tick:"+t.id);
+        c.appendChild(el("span","ring","✓"));
+        c.addEventListener("click", function(){ doneTask(t); });
+        row.appendChild(c);
+        box.appendChild(row);
+      });
     });
-    var hidden=list.length-Math.min(list.length,SHOW_N);
-    var mb=$("moreBtn"); mb.classList.toggle("hidden", hidden<=0);
-    mb.textContent = prefs.showAll ? "show less" : ("+"+hidden+" more");
   }
-  // The record: time tracked and tasks finished today, said plainly. It only
-  // ever counts up; nothing here grades a slow day.
-  function renderToday(){
-    var box=$("todayCard"); box.innerHTML="";
-    var s=status();
-    $("todayTotal").textContent=new Date().toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
-    var items=TODAY.filter(function(it){ return !it.open; }).sort(function(a,b){ return a.sort<b.sort?1:-1; });
-    var total=items.reduce(function(a,i){ return a+i.minutes; },0) + (s.on ? s.elapsedSec/60 : 0);
-    var f=frogToday(), w=$("winLine");
-    w.innerHTML="";
-    if(total>=1 || DONE_TODAY.length || (f && f.done)){
-      w.appendChild(el("b",null,hmin(total))); w.appendChild(document.createTextNode(" tracked"));
-      if(DONE_TODAY.length){ w.appendChild(document.createTextNode(" · ")); w.appendChild(el("b",null,String(DONE_TODAY.length))); w.appendChild(document.createTextNode(" done")); }
-      if(f && f.done) w.appendChild(document.createTextNode(" · 🐸 swallowed"));
-      w.classList.remove("hidden");
-    } else w.classList.add("hidden");
-    DONE_TODAY.forEach(function(t){
-      var r=el("div","item donelist");
-      r.appendChild(el("span","ok","✓"));
-      var n=el("span","n",t.name); n.title=t.name; r.appendChild(n);
-      if(t.completed_at) r.appendChild(el("span","m",hm(t.completed_at)));
-      box.appendChild(r);
-    });
-    if(s.on){
-      var r0=el("div","item live");
-      r0.appendChild(el("span","t",hm(s.startMs)+"–now"));
-      r0.appendChild(el("span","n",s.plan));
-      r0.appendChild(el("span","m",hmin(s.elapsedSec/60)));
-      box.appendChild(r0);
-    }
-    if(!items.length && !s.on && !DONE_TODAY.length){ box.appendChild(el("div","empty","Nothing yet today. Start the task above and it lands here.")); return; }
-    items.forEach(function(it){
-      var r=el("div","item");
-      r.appendChild(el("span","t",it.startHM+"–"+it.endHM));
-      var n=el("span","n",it.planned); n.title=it.planned; r.appendChild(n);
-      r.appendChild(el("span","m",hmin(it.minutes)));
-      var x=el("button","x","✕"); x.title="Delete this entry";
-      x.addEventListener("click", function(){ if(confirm("Delete this entry?")) delEntry(it); });
-      r.appendChild(x);
-      box.appendChild(r);
+  // things you tracked by hand lately, one tap to be on them again
+  function recents(s, L){
+    var seen={}, out=[], names={};
+    L.forEach(function(t){ names[norm(labelOf(t))]=1; });
+    blocksAll().concat(MIRROR.week||[]).filter(function(b){ return !isAuto(b) && !b.task_id && b.planned; })
+      .sort(function(a,b){ return ms(b.planned_at)-ms(a.planned_at); })
+      .forEach(function(b){ var k=norm(b.planned);
+        if(!k || seen[k] || names[k] || routineOf(b.planned) || (s.on && norm(s.plan)===k) || out.length>=4) return;
+        seen[k]=1; out.push(b.planned.trim()); });
+    return out;
+  }
+  function drawRecent(s, L){
+    var R=recents(s, L);
+    paint("recentRow", R.join("|"), function(box){
+      R.forEach(function(name){
+        var b=el("button","chip"); b.type="button"; b.title=name; b.setAttribute("data-k", "re:"+name); b.appendChild(pre("Start again: ")); b.appendChild(document.createTextNode(name));
+        b.addEventListener("click", function(){ startTap({title:name}); });
+        box.appendChild(b);
+      });
     });
   }
 
-  // ---------------- tick ----------------
-  var _chimed="";
+  function entries(){                              // today's record, newest first; back-to-back auto blocks on one session read as one
+    var out=[];
+    loggedToday().slice().sort(function(a,b){ return ms(a.planned_at)-ms(b.planned_at); }).forEach(function(b){
+      var s=ms(b.planned_at), e=ms(b.logged_at)||s, last=out[out.length-1];
+      if(last && last.auto && isAuto(b) && last.title===(b.planned||"").trim() && s-last.e<=90000){ last.e=e; last.min+=b.interval_min||0; return; }
+      out.push({id:b.id, s:s, e:e, title:(b.planned||"").trim(), min:b.interval_min||0, auto:isAuto(b), left:(b.notes||"").indexOf("left running")===0, row:b});
+    });
+    return out.reverse();
+  }
+  // blocks from the last week that were closed automatically, so they can be found and corrected
+  function closedForYou(){
+    var lo=dayStartMs(0);
+    return (MIRROR.week||[]).filter(function(b){ return b.id!=null && (b.notes||"").indexOf("left running")===0 && (ms(b.logged_at)||ms(b.planned_at))<=lo; })
+      .map(function(b){ var s=ms(b.planned_at); return {id:b.id, s:s, e:ms(b.logged_at)||s, title:(b.planned||"").trim(), min:b.interval_min||0, auto:false, left:true, row:b}; })
+      .sort(function(a,b){ return b.s-a.s; }).slice(0,8);
+  }
+  function entryRow(e, dated){
+    var row=el("div","row"), main=el("button","main"); main.type="button"; main.setAttribute("data-k", "entry:"+e.id);
+    main.appendChild(pre(e.auto ? "Recorded automatically: " : "Edit: "));
+    main.appendChild(el("span","k",hm(e.s)));
+    var tx=el("span","tx"); var a=el("span","a",e.title||"(untitled)"); a.title=e.title; tx.appendChild(a);
+    tx.appendChild(el("span","b", (dated ? new Date(e.s).toLocaleDateString(undefined,{weekday:"short", month:"short", day:"numeric"})+" · " : "")+"until "+hm(e.e)+(e.left ? " · closed for you, tap to correct" : "")));
+    main.appendChild(tx);
+    if(e.auto) main.appendChild(el("span","tag plain","auto"));
+    main.appendChild(el("span","m",hmin(e.min)));
+    main.addEventListener("click", function(){
+      if(e.auto) toast("Written by the Claude sync, which rewrites it every 15 minutes, so it cannot be changed here.", 5000);
+      else openEntry("edit", e.row);
+    });
+    main.style.width="100%";
+    row.appendChild(main); return row;
+  }
+  var planScrolled="";
+  function drawToday(s, now, P){
+    var dstr=new Date().toLocaleDateString(undefined,{weekday:"short", month:"short", day:"numeric"});
+    if($("todayDate").textContent!==dstr) $("todayDate").textContent=dstr;
+    var tab=prefs.tab;
+    if(SIG.tab!==tab){ SIG.tab=tab;
+      $("tabPlan").setAttribute("aria-pressed", tab==="plan"?"true":"false");
+      $("tabRecord").setAttribute("aria-pressed", tab==="record"?"true":"false");
+      $("planView").classList.toggle("hidden", tab!=="plan"); $("recordView").classList.toggle("hidden", tab!=="record");
+    }
+    if(tab==="plan") drawPlan(s, now, P); else drawRecord(s, now);
+  }
+  function drawPlan(s, now, P){
+    var src;
+    if(!PLAN_OK) src="The plan is not available on this account.";
+    else if(!P.length) src="No plan for today yet. Your evening close in Command Center writes it; there is nothing to set up here.";
+    else{
+      var w=0; P.forEach(function(b){ var c=ms(b.created_at); if(c>w) w=c; });
+      var wd = w ? (dayKeyOf(new Date(w))===DAY ? "today " : new Date(w).toLocaleDateString(undefined,{weekday:"short"})+" ")+hm(w) : "";
+      src="From your evening close · "+P.length+" blocks"+(wd ? " · written "+wd : "");
+    }
+    if($("planSrc").textContent!==src) $("planSrc").textContent=src;
+    var rows=P.map(function(b){
+      var bs=ms(b.start_at), be=ms(b.end_at), st2 = now>=be ? "past" : now>=bs ? "now" : "next";
+      return {b:b, st:st2, rec:[], on:onThisBlock(s, b) && st2==="now"};
+    });
+    var sig=rows.map(function(r){ return [r.b.id, r.b.title, r.b.start_at, r.b.end_at, r.b.kind, r.st, r.rec.join(","), r.on?"on":""].join("~"); }).join("|");
+    var drew=paint("planList", sig, function(box){
+      rows.forEach(function(r){
+        var b=r.b, brk=isBreak(b), title=cleanTitle(b.title);
+        var row=el("div","row"+(r.st==="past"?" past":"")+(r.st==="now"?" nowrow":"")+(brk?" brk":"")+(r.on?" on":""));
+        if(r.st==="now") row.id="planNowRow";
+        var main=el(brk ? "div" : "button","main"); if(!brk){ main.type="button"; main.setAttribute("data-k", "plan:"+b.id); main.appendChild(pre(r.on ? "On it: " : "Start: ")); }
+        main.appendChild(el("span","k", hm(b.start_at)));
+        var tx=el("span","tx"); var a=el("span","a",(b.kind==="frog"?"🐸 ":"")+title); a.title=title; tx.appendChild(a);
+        var sub="until "+hm(b.end_at)+(brk?" · break":"");
+        tx.appendChild(el("span","b", sub));
+        main.appendChild(tx);
+        if(r.st==="now") main.appendChild(el("span","tag", r.on ? "on it" : "now"));
+        if(!brk) main.addEventListener("click", function(){ if(!r.on) startTap({title:title, block:b, planId:b.id}); });
+        main.style.width="100%";
+        row.appendChild(main);
+        box.appendChild(row);
+      });
+    });
+    if(drew && isWide() && planScrolled!==DAY){                 // once a day, bring "now" into view in the side column
+      var nr=$("planNowRow"), col=$("colDay");
+      if(nr && col){ planScrolled=DAY; col.scrollTop=Math.max(0, nr.offsetTop - col.clientHeight/3); }
+    }
+  }
+  function drawRecord(s, now){
+    var total=totalToday(s, now), D=doneToday(), E=entries();
+    var by={};
+    E.forEach(function(e){ by[e.title]=(by[e.title]||0)+(e.s>=dayStartMs(0) ? e.min : Math.max(0,(e.e-dayStartMs(0))/60000)); });
+    if(s.on) by[s.plan]=(by[s.plan]||0)+runningToday(s, now);
+    var names=Object.keys(by).filter(function(k){ return by[k]>=1; }).sort(function(a,b){ return by[b]-by[a]; });
+    var sig=[Math.floor(total), D.map(function(t){ return t.id; }).join(","), names.map(function(k){ return k+":"+Math.floor(by[k]); }).join(",")].join("|");
+    paint("wentList", sig, function(box){
+      var f=$("recFact"); f.textContent="";
+      if(total<1 && !D.length){ f.textContent="Nothing recorded yet today. Claude sessions log themselves; anything else lands here when you tap it."; }
+      else{ f.appendChild(el("b",null,hmin(total))); f.appendChild(document.createTextNode(" recorded today"));
+        if(D.length){ f.appendChild(document.createTextNode(" · ")); f.appendChild(el("b",null,String(D.length))); f.appendChild(document.createTextNode(" done")); } }
+      var max=names.length ? by[names[0]] : 1;
+      names.slice(0,6).forEach(function(k){
+        var w=el("div","w"); var n=el("span","n",k); n.title=k; w.appendChild(n); w.appendChild(el("span","m",hmin(by[k])));
+        var bar=el("div","bar"); var i=el("i"); i.style.width=Math.max(2,100*by[k]/max).toFixed(1)+"%"; bar.appendChild(i); w.appendChild(bar);
+        box.appendChild(w);
+      });
+      if(names.length>6){ var rest=names.slice(6).reduce(function(a,k){ return a+by[k]; },0);
+        box.appendChild(el("div","fact","and "+(names.length-6)+" more · "+hmin(rest))); }
+      if(D.length){
+        box.appendChild(el("div","grp","Done today"));
+        var rows=el("div","rows");
+        D.forEach(function(t){
+          var row=el("div","row"), main=el("div","main");
+          main.appendChild(el("span","k","✓"));
+          var tx=el("span","tx"); var a=el("span","a",labelOf(t)); a.title=t.name||""; tx.appendChild(a); main.appendChild(tx);
+          if(t.completed_at) main.appendChild(el("span","m",hm(t.completed_at)));
+          row.appendChild(main);
+          if(sd(t)) row.appendChild(btn("link","Not done", function(){ reopenTask(t); }, "Not done after all: "+labelOf(t), "undone:"+t.id));
+          rows.appendChild(row);
+        });
+        box.appendChild(rows);
+      }
+    });
+    var esig=E.concat(closedForYou()).map(function(e){ return [e.id, e.s, e.e, e.title, e.min, e.auto?"a":"", e.left?"n":""].join("~"); }).join("|")+"#"+(s.on?s.plan+hm(s.startMs)+Math.floor(s.elapsedSec/60):"");
+    paint("entryList", esig, function(box){
+      if(s.on){
+        var r0=el("div","row on"), m0=el("div","main");
+        m0.appendChild(el("span","k",hm(s.startMs)));
+        var t0=el("span","tx"); t0.appendChild(el("span","a",s.plan)); t0.appendChild(el("span","b","running")); m0.appendChild(t0);
+        m0.appendChild(el("span","m",hmin(s.elapsedSec/60)));
+        r0.appendChild(m0); box.appendChild(r0);
+      }
+      if(!E.length && !s.on){ box.appendChild(el("div","empty","No entries yet.")); return; }
+      E.forEach(function(e){ box.appendChild(entryRow(e, false)); });
+      var C=closedForYou();
+      if(C.length){
+        box.appendChild(el("div","grp","Closed for you on earlier days"));
+        C.forEach(function(e){ box.appendChild(entryRow(e, true)); });
+      }
+    });
+    drawWeek(s, now, total);
+  }
+  function drawWeek(s, now, totalNow){
+    var days=[], by={};
+    (MIRROR.week||[]).forEach(function(b){ var k=dayKeyOf(new Date(ms(b.planned_at))); by[k]=(by[k]||0)+(b.meta==="added" ? (b.interval_min||0) : Math.min(240, b.interval_min||0)); });   // time you typed in yourself counts in full
+    for(var i=-6;i<=0;i++){ var d=new Date(dayStartMs(i)), k=dayKeyOf(d);
+      days.push({k:k, d:d, min: i===0 ? totalNow : (by[k]||0), today:i===0}); }
+    var sig=days.map(function(x){ return x.k+":"+Math.floor(x.min/6); }).join("|");
+    paint("weekRow", sig, function(box){
+      var max=Math.max.apply(null, days.map(function(x){ return x.min; }).concat([60]));
+      box.setAttribute("aria-label", "Recorded per day: "+days.map(function(x){ return x.d.toLocaleDateString(undefined,{weekday:"short"})+" "+(x.min>=1?hmin(x.min):"nothing"); }).join(", "));
+      days.forEach(function(x){
+        var c=el("div","d"+(x.today?" t":""));
+        c.appendChild(el("em",null, x.min>=30 ? (Math.round(x.min/6)/10)+"h" : ""));
+        var bar=el("i"); bar.style.height = x.min>=1 ? Math.max(3, Math.round(40*x.min/max))+"px" : "0"; c.appendChild(bar);
+        c.appendChild(el("span",null, x.d.toLocaleDateString(undefined,{weekday:"narrow"})));
+        box.appendChild(c);
+      });
+    });
+  }
+  var heroSeen=true;
+  function drawDock(s, now){
+    var show = s.on && !heroSeen && !pinned();
+    var d=$("dock");
+    if(!show) leaving(d);
+    if(d.classList.contains("hidden")===show) d.classList.toggle("hidden", !show);
+    if(show){ if($("dockName").textContent!==s.plan) $("dockName").textContent=s.plan; $("dockClk").textContent=clockUp(s.elapsedSec); }
+  }
+  try{ new IntersectionObserver(function(es){ heroSeen=es[0].isIntersecting; if(st) drawDock(status(), Date.now()); }, {threshold:0.15}).observe($("nowCard")); }catch(e){}
+
+  // ---------------- the clock ----------------
+  var FIRED=(function(){ try{ return JSON.parse(sessionStorage.getItem("cadlite_fired")||"{}")||{}; }catch(e){ return {}; } })();
+  function fireOnce(key){ if(FIRED[key]) return false; FIRED[key]=1; try{ sessionStorage.setItem("cadlite_fired", JSON.stringify(FIRED)); }catch(e){} return true; }
   function tick(){
-    if(!st) return;
-    var s=status();
+    if(!st || !UID) return;
+    if(dayKey()!==DAY){ DAY=dayKey(); SIG={}; refresh(); refreshExt(); }     // midnight: a new day's plan and record
     render();
-    if(!s.on || !prefs.sound) return;
-    if(s.timer){                              // a full-app timer block: one ding when it ends, nothing modal
-      if(s.endMs && Date.now()>=s.endMs && (Date.now()-s.endMs)<5000 && _chimed!==("t"+s.blockId)){ _chimed="t"+s.blockId; chime(); toast("Timer ended · "+trunc(s.plan,40)); }
+    var s=status(), now=Date.now();
+    if(!s.on || s.pending || s.paused || s.stale || !prefs.sound) return;
+    var r=routineOf(s.plan);                                    // a daily with a target: one ding when you reach it
+    if(r){ var over=s.elapsedSec-r.min*60;
+      if(over>=0 && over<120 && fireOnce("r"+s.blockId)){ chime(); toast(r.name+" · "+r.min+" min"); } }
+    if(prefs.chime>0 && !s.timer){
+      var per=prefs.chime*60, k=Math.floor(s.elapsedSec/per);
+      if(k>=1 && (s.elapsedSec-k*per)<120 && fireOnce("c"+s.blockId+":"+k)){ chime(); toast(hmin(k*prefs.chime)+" on "+s.plan); }
+    }
+  }
+
+  // ---------------- doing things ----------------
+  // Taps answer at once (OPT), then the writes run one after another. Nothing
+  // is dropped while another is in flight, and the last action can be undone.
+  var Q=Promise.resolve(), PENDING=0, SEQ=0;
+  function act(fn){
+    PENDING++; SEQ++; UNDO=null; drawUndo();        // the old Undo goes at once: it must never be tapped during a newer save
+    Q=Q.then(async function(){
+      busy=true;
+      try{ await syncState(); await fn(); }
+      catch(e){ try{ console.log(e); }catch(_){} UNDO=null; toast("That did not save. Check the connection and try again.", 5000); }
+      PENDING--; SEQ++;
+      if(PENDING===0){ OPT=null; HIDE={}; busy=false; }
+      render();
+      if(PENDING===0){ try{ await refresh(); }catch(e){} }
+    });
+    return Q;
+  }
+  function must(r){ if(!r || r.error || !r.data) throw (r && r.error) || new Error("write failed"); return r.data; }
+  function ok(r){ if(r && r.error) throw r.error; return r; }
+  // another device or track.py may have changed things since the last poll
+  async function syncState(){
+    if(offlineNow() || !UID) return;
+    try{
+      var sr=await SB.from("state").select("*").eq("user_id",UID).maybeSingle();
+      if(sr.error || !sr.data) return;
+      st=sr.data; MIRROR.st=st;
+      if(st.active_block_id!=null && !activeBlock()){
+        var ab=await SB.from("blocks").select("*").eq("id",st.active_block_id).maybeSingle();
+        if(ab && ab.data){ MIRROR.blocks=(MIRROR.blocks||[]).concat([ab.data]); }
+      }
+      saveMirror();
+    }catch(e){}
+  }
+  var ST_KEYS=["active_session_id","active_block_id","block_index","block_plan","block_total","due_at","paused","pause_remaining","mode"];
+  var ST_CLEAR={active_session_id:null, active_block_id:null, block_index:0, block_plan:null, block_total:0, due_at:null,
+                paused:false, pause_remaining:0, break_due:null, break_label:null, break_start:null, break_min:0};
+  var TIDY_NOTE="left running; closed automatically at the likely end";   // the same words track.py tidy writes
+  function rid(v){ return v==null ? null : obResolveVal(v); }               // a temporary id and its real one are the same thing
+  function snapshot(){
+    var s=rawStatus(), b=activeBlock(), p={};
+    ST_KEYS.forEach(function(k){ p[k]=st ? st[k] : null; });
+    return {on:!!s.on, s:s, st:p, block:b ? JSON.parse(JSON.stringify(b)) : null};
+  }
+  // Close what is running. Something that was left running ends at its likely
+  // end, never at "now" (four such blocks were 194 of 329 recorded hours).
+  async function closeActive(at, snap, explicit){
+    if(!snap.on || st.active_block_id==null) return {none:true};
+    if(snap.block && snap.block.status==="logged") return {none:true};      // an earlier half-finished switch: never rewrite a logged entry
+    var s=snap.s, bid=st.active_block_id, end=at.getTime(), note=null;
+    if(s.stale && !explicit){ end=guessEnd(s, at.getTime()); note=TIDY_NOTE; }
+    if(!s.paused && !note && end-s.startMs < 30000){                          // a mis-tap: under 30 seconds is not an entry
+      ok(await dbDel("blocks", {id:bid})); await unstampPlan(snap); return {discarded:true};
+    }
+    var mins = s.paused ? Math.max(1, Math.round(s.elapsedSec/60)) : Math.max(1, Math.round((end-s.startMs)/60000));
+    var patch={status:"logged", logged_at:new Date(end).toISOString(), actual:s.plan||null, interval_min:mins, mode:"stopwatch"};
+    if(note) patch.notes=note;
+    ok(await dbUpd("blocks", patch, {id:bid}));
+    return {mins:mins, left:!!note};
+  }
+  // plan_push.py treats a stamped plan row as lived history: a block that is thrown away takes its stamp with it
+  async function unstampPlan(snap){
+    var pid=snap.block ? LINKS[snap.block.id] : null; if(pid==null || !PLAN_OK || !(pid>0)) return;
+    var row=(MIRROR.plan_blocks||[]).filter(function(b){ return b.id===pid; })[0];
+    if(row && row.started_at && Math.abs(ms(row.started_at)-ms(snap.block.planned_at))<2000){ try{ await dbUpd("plan_blocks", {started_at:null}, {id:pid}); }catch(e){} }
+  }
+  async function reopen(snap){
+    if(!snap.block) return;
+    ok(await dbUpd("blocks", {status:"open", logged_at:null, actual:snap.block.actual||null, interval_min:snap.block.interval_min||0,
+                              mode:snap.block.mode||"stopwatch", notes:snap.block.notes||null}, {id:snap.block.id}));
+    ok(await dbUpd("sessions", {ended_at:null}, {id:snap.st.active_session_id}));
+    ok(await dbUpd("state", snap.st, {user_id:UID}));
+  }
+  async function reinsert(snap, sid){                // put back a block that was deleted, and point the state at it
+    var row=JSON.parse(JSON.stringify(snap.block)); delete row.id; delete row.user_id; row.session_id=sid;
+    var b=must(await dbIns("blocks", row));
+    ok(await dbUpd("state", Object.assign({}, snap.st, {active_session_id:sid, active_block_id:b.id}), {user_id:UID}));
+  }
+  // be on `spec.title` from `at`. Whatever was running ends at the same instant.
+  async function startOn(spec, at, snap){
+    var title=(spec.title||"").trim(); if(!title) throw new Error("no title");
+    var iso=at.toISOString(), prev=await closeActive(at, snap), sid, idx, fresh=false;
+    if(snap.on && st.active_session_id!=null){ sid=st.active_session_id; idx=(st.block_index||1)+1; }
+    else{ sid=must(await dbIns("sessions", {interval_min:0, started_at:iso})).id; idx=1; fresh=true; }
+    var row={session_id:sid, block_index:idx, planned:title, status:"open", planned_at:iso, due_at:iso, interval_min:0, mode:"stopwatch"};
+    if(spec.taskId!=null) row.task_id=spec.taskId;
+    var b=must(await dbIns("blocks", row));
+    ok(await dbUpd("state", Object.assign({}, ST_CLEAR, {active_session_id:sid, active_block_id:b.id, block_index:idx, block_plan:title,
+       due_at:iso, mode:"stopwatch"}), {user_id:UID}));
+    if(spec.planId!=null){
+      linkPlan(b.id, spec.planId);
+      if(PLAN_OK && spec.planId>0){ try{ await dbUpd("plan_blocks", {started_at:iso}, {id:spec.planId}); }catch(e){} }
+    }
+    return {blockId:b.id, sid:sid, fresh:fresh, prev:prev};
+  }
+  async function sessionEmpty(sid){                 // true only when it is certain no block belongs to this session
+    sid=rid(sid);
+    if((MIRROR.blocks||[]).some(function(x){ return rid(x.session_id)===sid; })) return false;
+    if(typeof sid==="number" && sid<0) return true;                           // made offline, never sent: this device knows all of it
+    if(offlineNow()) return false;                                             // cannot ask: an empty session left behind is harmless
+    try{ var r=await SB.from("blocks").select("id").eq("session_id",sid).limit(1); return !r.error && !(r.data||[]).length; }catch(e){ return false; }
+  }
+  async function stopNow(at, snap, explicit){
+    var r=await closeActive(at, snap, explicit);
+    if(!snap.on) return r;
+    var sid=st.active_session_id, ended=(r.left && snap.block) ? new Date(guessEnd(snap.s, at.getTime())).toISOString() : at.toISOString();
+    if(r.discarded && await sessionEmpty(sid)) ok(await dbDel("sessions", {id:sid}));
+    else ok(await dbUpd("sessions", {ended_at:ended}, {id:sid}));
+    ok(await dbUpd("state", ST_CLEAR, {user_id:UID}));
+    return r;
+  }
+  function setUndo(u){ UNDO=u; if(u) say(u.text); }
+  function say(t){ var l=$("live"); if(l){ l.textContent=""; setTimeout(function(){ l.textContent=t; }, 60); } }   // for screen readers
+  function elsewhere(){ toast("That changed on another device, so nothing was done here.", 5000); }
+  function startTap(spec){
+    unlockAudio();
+    var at=new Date(), title=(spec.title||"").trim(); if(!title) return;
+    var taskId = spec.taskId!=null ? spec.taskId : (spec.task ? spec.task.id : null);
+    var s0=status();                                 // already on exactly this: say so, and leave the Undo that is showing alone
+    if(s0.on && !s0.stale && !s0.pending && ((taskId!=null && s0.taskId===taskId) || (taskId==null && !s0.taskId && norm(s0.plan)===norm(title)))){
+      toast("Already on "+title+"."); return; }
+    var pb = spec.planId!=null ? (MIRROR.plan_blocks||[]).filter(function(b){ return b.id===spec.planId; })[0] : null;
+    var prevStarted = pb ? (pb.started_at||null) : null;
+    OPT={on:true, plan:title, startMs:at.getTime(), taskId:taskId, planId:spec.planId||null};
+    render();
+    act(async function(){
+      var snap=snapshot();
+      if(snap.on && !snap.s.stale && ((taskId!=null && snap.s.taskId===taskId) || (taskId==null && !snap.s.taskId && norm(snap.s.plan)===norm(title)))) return;   // already on it
+      var res=await startOn({title:title, taskId:taskId, planId:spec.planId}, at, snap);
+      var kept = snap.on && !res.prev.discarded && !res.prev.none;
+      var lead = res.prev.left ? (snap.s.plan+" was left running: "+hmin(res.prev.mins)+" recorded. ") : "";
+      setUndo({text:lead+(kept ? "Switched to " : "Started ")+title, expect:res.blockId, run:async function(){
+        ok(await dbDel("blocks", {id:res.blockId}));
+        if(spec.planId!=null && PLAN_OK && spec.planId>0){ try{ await dbUpd("plan_blocks", {started_at:prevStarted}, {id:spec.planId}); }catch(e){} }
+        if(snap.on && snap.block && !res.prev.none){
+          if(res.prev.discarded) await reinsert(snap, res.sid); else await reopen(snap);
+        } else {
+          if(res.fresh) ok(await dbDel("sessions", {id:res.sid})); else ok(await dbUpd("sessions", {ended_at:at.toISOString()}, {id:res.sid}));
+          ok(await dbUpd("state", ST_CLEAR, {user_id:UID}));
+        }
+      }});
+    });
+  }
+  function stopTap(when){
+    var at=when||new Date(), s0=status(); if(!s0.on) return;
+    var seen=s0.blockId;                              // what the screen showed when you tapped
+    OPT={on:false}; render();
+    act(async function(){
+      var snap=snapshot(); if(!snap.on) return;
+      if(seen!=null && rid(st.active_block_id)!==rid(seen)){ elsewhere(); return; }
+      if(at.getTime()<=snap.s.startMs) at=new Date();
+      var r=await stopNow(at, snap, !!when);
+      if(r.discarded){ toast("Under 30 seconds, not recorded."); return; }
+      if(r.none || !r.mins || !snap.block) return;
+      var total=totalToday({on:false}, Date.now());
+      setUndo({text:"Stopped "+snap.s.plan+" · "+hmin(r.mins)+(r.left ? " (it was left running)" : "")+" · "+hmin(total)+" today", expect:null,
+               run:function(){ return reopen(snap); }});
+    });
+  }
+  function discardTap(){
+    var s0=status(); if(!s0.on) return;
+    var seen=s0.blockId;
+    OPT={on:false}; render();
+    act(async function(){
+      var snap=snapshot(); if(!snap.on) return;
+      if(seen!=null && rid(st.active_block_id)!==rid(seen)){ elsewhere(); return; }
+      var sid=st.active_session_id, bid=st.active_block_id;
+      if(bid!=null) ok(await dbDel("blocks", {id:bid}));
+      await unstampPlan(snap);
+      var lone=await sessionEmpty(sid);
+      if(lone) ok(await dbDel("sessions", {id:sid})); else ok(await dbUpd("sessions", {ended_at:new Date().toISOString()}, {id:sid}));
+      ok(await dbUpd("state", ST_CLEAR, {user_id:UID}));
+      if(snap.block) setUndo({text:"Discarded: "+snap.s.plan+" (nothing recorded)", expect:null, run:async function(){
+        var s2=sid;
+        if(lone) s2=must(await dbIns("sessions", {interval_min:0, started_at:snap.block.planned_at})).id;
+        else ok(await dbUpd("sessions", {ended_at:null}, {id:sid}));
+        await reinsert(snap, s2);
+      }});
+    });
+  }
+  // tick a Should Do item. If you are on it, it also stops the clock.
+  function doneTask(t){
+    if(!t || HIDE[t.id]) return;
+    var at=new Date(), s0=status(), label=labelOf(t), seen=(s0.on && s0.taskId===t.id) ? s0.blockId : null;
+    HIDE[t.id]=1;
+    if(s0.on && s0.taskId===t.id) OPT={on:false};
+    render();
+    act(async function(){
+      var snap=snapshot(), was = snap.on && snap.s.taskId===t.id && (seen==null || rid(st.active_block_id)===rid(seen)), r=null;
+      if(was) r=await stopNow(at, snap);
+      var dtag=(t.tag||"").replace(/^sdd\|/, "sd|");                 // un-ticked earlier and ticked again: a plain tick once more
+      ok(await dbUpd("tasks", {status:"done", completed_at:at.toISOString(), tag:dtag}, {id:t.id}));
+      MIRROR.done_today=[{id:t.id, name:t.name, tag:dtag, completed_at:at.toISOString()}].concat((MIRROR.done_today||[]).filter(function(x){ return x.id!==t.id; }));
+      saveMirror();
+      var n=doneToday().length;
+      setUndo({text:"Done ✓ "+label+(r && r.mins ? " · "+hmin(r.mins) : "")+" · "+n+" done today", expect: was ? null : undefined, run:async function(){
+        await reopenRow(t);
+        if(was && r && r.mins && snap.block) await reopen(snap);
+      }});
+    });
+  }
+  async function reopenRow(t){
+    var parts=(t.tag||"").split("|");
+    var tag = (parts[0]==="sd" || parts[0]==="sdd") ? "sdd|"+parts.slice(1).join("|") : t.tag;   // an OPEN "sdd|" row: should_mirror.py puts the item back on the list
+    ok(await dbUpd("tasks", {status:"open", completed_at:null, tag:tag}, {id:t.id}));
+    MIRROR.done_today=(MIRROR.done_today||[]).filter(function(x){ return x.id!==t.id; });
+    var row=(MIRROR.tasks||[]).filter(function(x){ return x.id===t.id; })[0];
+    if(row){ row.status="open"; row.completed_at=null; row.tag=tag; }
+    else MIRROR.tasks=(MIRROR.tasks||[]).concat([Object.assign({}, t, {status:"open", completed_at:null, tag:tag})]);
+    saveMirror();
+  }
+  function reopenTask(t){ act(async function(){ await reopenRow(t); toast("Back on the list: "+labelOf(t)); await refreshExt(true); }); }
+  function undoTap(){
+    var u=UNDO; if(!u || PENDING>0) return;           // never while something newer is still saving
+    act(async function(){
+      if(u.expect!==undefined && rid(st.active_block_id)!==rid(u.expect)){
+        toast("Something else changed since then, so that was not undone.", 5000); return; }
+      await u.run(); toast("Undone");
+    });
+  }
+  // Half-saved work (the app closed mid-switch, or two devices at once) leaves
+  // either an open block nothing points at, or a state that points at a block
+  // already logged. Both would read as "on now" for ever. They are repaired only
+  // when two looks at least 12 seconds apart see the same thing and a fresh read
+  // of the state still agrees, so a writer that is merely mid-way is left alone.
+  var REPAIRING=false, STRAY={};
+  async function repairStrays(){
+    if(REPAIRING || busy || PENDING>0 || offlineNow() || !st) return;
+    var now=Date.now(), active=rid(st.active_block_id), found={};
+    blocksAll().forEach(function(b){ if(b.status==="open" && b.id>0 && rid(b.id)!==active && now-ms(b.planned_at)>120000) found["b"+b.id]=b; });
+    var ab=activeBlock(); if(ab && ab.status==="logged" && ab.id>0) found["s"+ab.id]=ab;
+    Object.keys(STRAY).forEach(function(k){ if(!found[k]) delete STRAY[k]; });
+    var due=null;
+    Object.keys(found).forEach(function(k){ if(!STRAY[k]) STRAY[k]=now; else if(!due && now-STRAY[k]>=12000) due=k; });
+    if(!due) return;
+    REPAIRING=true;
+    try{
+      var b=found[due], seq=SEQ;
+      var sr=await SB.from("state").select("*").eq("user_id",UID).maybeSingle();
+      if(sr.error || !sr.data || busy || seq!==SEQ) return;
+      if(due.charAt(0)==="s"){
+        if(sr.data.active_block_id===b.id){                               // still pointing at a finished entry: nothing is running
+          await SB.from("sessions").update({ended_at:b.logged_at}).match({id:b.session_id});
+          await SB.from("state").update(ST_CLEAR).match({user_id:UID, active_block_id:b.id});
+        }
+      } else if(sr.data.active_block_id!==b.id){
+        var s0=ms(b.planned_at), end=Math.min(now, s0+GUESS_CAP_H*3600000);  // the same guess as for anything left running
+        blocksAll().forEach(function(x){ var t=ms(x.planned_at); if(x.id!==b.id && t>s0+1000 && t<end) end=t; });
+        if(end-s0<60000) await SB.from("blocks").delete().match({id:b.id, status:"open"});
+        else await SB.from("blocks").update({status:"logged", logged_at:new Date(end).toISOString(), actual:b.planned||null,
+               interval_min:Math.max(1, Math.round((end-s0)/60000)), mode:"stopwatch", notes:TIDY_NOTE}).match({id:b.id, status:"open"});
+      }
+      delete STRAY[due];
+    }catch(e){} finally{ REPAIRING=false; }
+  }
+
+  // ---------------- sheets ----------------
+  var OPENER={}, SHEETS=["entrySheet","settings","help"];
+  function openSheet(id, focusId){
+    SHEETS.forEach(function(x){ if(x!==id) closeSheet(x, true); });          // never two at once
+    var a=document.activeElement, sec=a && a.closest ? a.closest("#nowCard,#taskList,#planList,#entryList,#wentList,#dailyRow,#recentRow") : null;
+    OPENER[id]={el:a, key:a && a.getAttribute ? a.getAttribute("data-k") : null, sec:sec ? sec.id : null};
+    $(id).classList.remove("hidden");
+    try{ $("app").inert=true; $("dock").inert=true; }catch(e){}
+    var f=focusId && $(focusId), box=$(id).querySelector(".sbox");
+    try{ if(f) f.focus(); else { var h=$(id).querySelector("h3"); h.setAttribute("tabindex","-1"); h.focus({preventScroll:true}); } }catch(e){}
+    if(box) box.scrollTop=0;
+  }
+  function closeSheet(id, quiet){
+    if($(id).classList.contains("hidden")) return false;
+    $(id).classList.add("hidden");
+    if(quiet) return true;
+    try{ $("app").inert=false; $("dock").inert=false; }catch(e){}
+    var o=OPENER[id]||{};
+    try{
+      if(o.el && document.contains(o.el) && o.el.getClientRects().length) o.el.focus();
+      else if(o.sec) refocus($(o.sec), o.key);                                // the row was redrawn meanwhile: same row, or its section
+      else $("nowTitle").focus({preventScroll:true});
+    }catch(e){}
+    return true;
+  }
+  function topSheet(){ for(var i=0;i<SHEETS.length;i++){ if(!$(SHEETS[i]).classList.contains("hidden")) return SHEETS[i]; } return null; }
+  SHEETS.forEach(function(id){
+    $(id).addEventListener("mousedown", function(e){ if(e.target===$(id)) closeSheet(id); });
+    $(id).addEventListener("keydown", function(e){                      // keep Tab inside the open sheet
+      if(e.key!=="Tab") return;
+      var f=[].filter.call($(id).querySelectorAll("button,input,[tabindex]"), function(x){ return !x.disabled && x.offsetParent!==null; });
+      if(!f.length) return;
+      if(e.shiftKey && document.activeElement===f[0]){ e.preventDefault(); f[f.length-1].focus(); }
+      else if(!e.shiftKey && document.activeElement===f[f.length-1]){ e.preventDefault(); f[0].focus(); }
+    });
+  });
+  window.cadenceOpenSettings = function(){ openSettings(); };       // the Limitless shell's "Chime, theme, account"
+  window.cadenceOpenHelp = function(){ openHelp(); };
+
+  // -- entry sheet: add time / edit an entry / move the running start --
+  var ENTRY=null, DAYMS=86400000;
+  function tval(msv){ var d=new Date(msv); return pad(d.getHours())+":"+pad(d.getMinutes()); }
+  function onDay(baseMs, hhmm){ var p=(hhmm||"").split(":"); if(p.length<2) return NaN; var d=new Date(baseMs); d.setHours(+p[0], +p[1], 0, 0); return d.getTime(); }
+  // HH:MM typed for something that happened around `ref`: the day (before, same, after) that puts it nearest, never in the future
+  function nearDay(hhmm, ref, now){
+    var best=NaN;
+    [-1,0,1].forEach(function(d){ var c=onDay(ref+d*DAYMS, hhmm); if(!isNaN(c) && c<=now+60000 && (isNaN(best) || Math.abs(c-ref)<Math.abs(best-ref))) best=c; });
+    return best;
+  }
+  function lastEndToday(){ var m=0; loggedToday().forEach(function(b){ var e=ms(b.logged_at); if(e>m) m=e; }); return m; }
+  function openEntry(mode, row){
+    var now=Date.now(), s=rawStatus(now);
+    ENTRY={mode:mode, row:row ? JSON.parse(JSON.stringify(row)) : null};      // a copy: the live row changes underneath
+    $("eErr").textContent=""; $("eQuick").textContent="";
+    $("eNameF").classList.toggle("hidden", mode==="start");
+    $("eEndF").classList.toggle("hidden", mode==="start");
+    $("eQuick").classList.toggle("hidden", mode!=="start");
+    $("eDelete").classList.toggle("hidden", mode!=="edit");
+    if(mode==="add"){
+      $("entryH").textContent="Add time you already spent";
+      var le=lastEndToday(), a=(le && now-le<6*3600000 && now-le>60000) ? le : now-30*60000;
+      $("eName").value=""; $("eStart").value=tval(a); $("eEnd").value=tval(now);
+    } else if(mode==="edit"){
+      var es=ms(row.planned_at), other = dayKeyOf(new Date(es))!==DAY;
+      $("entryH").textContent="Edit entry"+(other ? " · "+new Date(es).toLocaleDateString(undefined,{weekday:"short", month:"short", day:"numeric"}) : "");
+      $("eName").value=row.planned||""; $("eStart").value=tval(es); $("eEnd").value=tval(ms(row.logged_at)||es);
+      ENTRY.pre={s:$("eStart").value, e:$("eEnd").value};
+    } else {
+      if(!s.on || s.blockId==null || s.paused) return;
+      ENTRY.blockId=s.blockId;
+      $("entryH").textContent="When did you start \u201c"+s.plan+"\u201d?";
+      $("eStart").value=tval(s.startMs); ENTRY.pre={s:$("eStart").value};
+      [5,10,15,30].forEach(function(n){ $("eQuick").appendChild(btn("", n+" min ago", function(){ $("eStart").value=tval(Date.now()-n*60000); })); });
+      var le2=lastEndToday();
+      if(le2 && le2<s.startMs && s.startMs-le2<4*3600000) $("eQuick").appendChild(btn("", "When the last one ended ("+hm(le2)+")", function(){ $("eStart").value=tval(le2); }));
+    }
+    openSheet("entrySheet", mode==="start" ? "eStart" : "eName");
+  }
+  function saveEntry(ev){
+    ev.preventDefault();
+    var E=ENTRY, now=Date.now(), err=$("eErr"); if(!E) return;
+    err.textContent="";
+    if(E.mode==="start"){
+      var s=rawStatus(now);
+      if(!s.on || rid(s.blockId)!==rid(E.blockId)){ closeSheet("entrySheet"); toast("That is no longer what is running."); return; }
+      if($("eStart").value===E.pre.s){ closeSheet("entrySheet"); return; }   // nothing changed: nothing to write
+      var ns=nearDay($("eStart").value, s.startMs, now);
+      if(isNaN(ns)){ err.textContent="Enter a start time."; return; }
+      // 23:50 typed at 00:10 means last night; 15:10 typed at 15:00 is a slip, not "yesterday at 15:10"
+      if(onDay(now, $("eStart").value)>now+60000 && now-ns>12*3600000){ err.textContent="The start cannot be in the future."; return; }
+      if(now-ns>36*3600000){ err.textContent="That is more than a day and a half ago. Check the time."; return; }
+      // the entry before this one gives way, so the same minutes are never counted twice
+      var prevs=blocksAll().filter(function(b){ return b.status==="logged" && !isAuto(b) && ms(b.logged_at)>ns && ms(b.planned_at)<s.startMs; })
+        .map(function(b){ return {id:b.id, planned:b.planned, planned_at:b.planned_at, logged_at:b.logged_at, interval_min:b.interval_min}; });
+      var bad=prevs.filter(function(b){ return ms(b.planned_at)>=ns-30000; })[0];
+      if(bad){ err.textContent="That is before \u201c"+bad.planned+"\u201d started ("+hm(bad.planned_at)+"). Change that entry first."; return; }
+      closeSheet("entrySheet");
+      act(async function(){
+        var snap=snapshot();
+        if(!snap.on || !snap.block || rid(snap.block.id)!==rid(E.blockId)){ elsewhere(); return; }
+        var iso=new Date(ns).toISOString();
+        for(var i=0;i<prevs.length;i++){
+          ok(await dbUpd("blocks", {logged_at:iso, interval_min:Math.max(1, Math.round((ns-ms(prevs[i].planned_at))/60000))}, {id:prevs[i].id})); }
+        ok(await dbUpd("blocks", {planned_at:iso, due_at:snap.s.timer ? snap.block.due_at : iso}, {id:snap.block.id}));
+        if(!snap.s.timer) ok(await dbUpd("state", {due_at:iso}, {user_id:UID}));
+        setUndo({text:"Start moved to "+hm(ns), expect:snap.block.id, run:async function(){
+          ok(await dbUpd("blocks", {planned_at:snap.block.planned_at, due_at:snap.block.due_at}, {id:snap.block.id}));
+          ok(await dbUpd("state", {due_at:snap.st.due_at}, {user_id:UID}));
+          for(var j=0;j<prevs.length;j++) ok(await dbUpd("blocks", {logged_at:prevs[j].logged_at, interval_min:prevs[j].interval_min}, {id:prevs[j].id}));
+        }});
+      });
       return;
     }
-    if(prefs.chime>0){
-      var per=prefs.chime*60, k=Math.floor(s.elapsedSec/per);
-      if(k>=1){ var key=s.blockId+":"+k;
-        if(_chimed!==key && (s.elapsedSec-k*per)<5){ _chimed=key; chime(); toast(hmin(k*prefs.chime)+" on "+trunc(s.plan,40)); } }
+    var name=$("eName").value.trim();
+    if(!name){ err.textContent="Say what it was."; $("eName").focus(); return; }
+    if(E.mode==="add"){
+      var a=onDay(now, $("eStart").value), b=onDay(now, $("eEnd").value);
+      if(isNaN(a) || isNaN(b)){ err.textContent="Enter a start and an end time."; return; }
+      if(b>now+60000 && a>now+60000 && now-(b-DAYMS)<=12*3600000){ a-=DAYMS; b-=DAYMS; }   // just after midnight: both times were last night
+      else if(a>b && b<=now+60000) a-=DAYMS;                              // 23:30 to 00:15: it started last night
+      if(b>now+60000){ err.textContent="The end cannot be in the future."; return; }
+      if(b-a<60000){ err.textContent="The end has to be after the start."; return; }
+      if(b-a>16*3600000){ err.textContent="That is more than 16 hours. Check the times."; return; }
+      var mins=Math.max(1, Math.round((b-a)/60000)), sIso=new Date(a).toISOString(), eIso=new Date(b).toISOString();
+      closeSheet("entrySheet");
+      act(async function(){
+        var ses=must(await dbIns("sessions", {started_at:sIso, ended_at:eIso, interval_min:mins}));
+        var blk=must(await dbIns("blocks", {session_id:ses.id, block_index:1, planned:cap(name), actual:cap(name), status:"logged",
+          planned_at:sIso, due_at:sIso, logged_at:eIso, interval_min:mins, mode:"stopwatch", meta:"added"}));
+        setUndo({text:"Added "+cap(name)+" · "+hmin(mins)+(dayKeyOf(new Date(a))!==DAY ? " (yesterday)" : ""), run:async function(){ ok(await dbDel("blocks", {id:blk.id})); ok(await dbDel("sessions", {id:ses.id})); }});
+        await refreshExt(true);
+      });
+      return;
     }
+    var old=E.row, patch={planned:name, actual:name};
+    if((old.notes||"").indexOf("left running")===0) patch.notes=null;     // you looked at it: it is yours now
+    if($("eStart").value!==E.pre.s || $("eEnd").value!==E.pre.e){          // only touch the times if a time was changed
+      var a2=nearDay($("eStart").value, ms(old.planned_at), now), b2=onDay(a2, $("eEnd").value);   // 00:10 changed to 23:50 means the evening before
+      if(isNaN(a2) || isNaN(b2)){ err.textContent="Enter a start and an end time."; return; }
+      if(b2<=a2) b2+=DAYMS;                                                // the end is the first such time after the start
+      if(b2>now+60000){ err.textContent="The end cannot be in the future."; return; }
+      if(b2-a2>16*3600000){ err.textContent="That is more than 16 hours. Check the times."; return; }
+      patch.planned_at=new Date(a2).toISOString(); patch.due_at=patch.planned_at; patch.logged_at=new Date(b2).toISOString();
+      patch.interval_min=Math.max(1, Math.round((b2-a2)/60000));
+      if(!old.meta || old.meta==="added") patch.meta="added";             // typed by hand: claude_sync believes it in full (a Classic category is left alone)
+    }
+    closeSheet("entrySheet");
+    function weekPatch(pp){ (MIRROR.week||[]).forEach(function(b){ if(b.id===old.id) Object.assign(b, pp); }); saveMirror(); }
+    act(async function(){
+      ok(await dbUpd("blocks", patch, {id:old.id})); weekPatch(patch);
+      setUndo({text:"Entry changed: "+name, run:async function(){
+        weekPatch({planned:old.planned, actual:old.actual, planned_at:old.planned_at, due_at:old.due_at, logged_at:old.logged_at, interval_min:old.interval_min, notes:old.notes||null, meta:old.meta||null});
+        ok(await dbUpd("blocks", {planned:old.planned, actual:old.actual, planned_at:old.planned_at, due_at:old.due_at, logged_at:old.logged_at,
+                                  interval_min:old.interval_min, notes:old.notes||null, meta:old.meta||null}, {id:old.id})); await refreshExt(true); }});
+      await refreshExt(true);
+    });
+  }
+  function deleteEntry(){
+    var E=ENTRY; if(!E || E.mode!=="edit") return;
+    var old=E.row; closeSheet("entrySheet");
+    act(async function(){
+      ok(await dbDel("blocks", {id:old.id}));
+      MIRROR.week=(MIRROR.week||[]).filter(function(b){ return b.id!==old.id; });
+      var gone=await sessionEmpty(old.session_id);
+      if(gone) ok(await dbDel("sessions", {id:old.session_id}));
+      setUndo({text:"Deleted "+(old.planned||"entry")+" · "+hmin(old.interval_min), run:async function(){
+        var row=JSON.parse(JSON.stringify(old)); delete row.id; delete row.user_id;
+        if(gone) row.session_id=must(await dbIns("sessions", {started_at:old.planned_at, ended_at:old.logged_at, interval_min:old.interval_min||0})).id;
+        must(await dbIns("blocks", row)); await refreshExt(true); }});
+    });
   }
 
-  // ---------------- actions ----------------
-  async function run(fn){ if(busy) return; busy=true; try{ await fn(); }catch(e){ console.log(e); } busy=false; await refresh(); }
-
-  async function closeActive(at){
-    var s=status(); if(!s.on || !st.active_block_id) return;
-    var mins=Math.max(1, Math.round((at.getTime()-s.startMs)/60000));
-    await dbUpd("blocks", {status:"logged", logged_at:at.toISOString(), actual:s.plan||null, interval_min:mins, mode:"stopwatch"},
-                {id:st.active_block_id});
-  }
-  async function clearState(){
-    await dbUpd("state", {active_session_id:null, active_block_id:null, block_index:0, block_plan:null,
-      block_total:0, due_at:null, paused:false, pause_remaining:0}, {user_id:UID});
-  }
-  // the core: be on `plan` from now. Closes whatever was running first.
-  async function startOn(plan, taskId){
-    plan=(plan||"").trim(); if(!plan) return;
-    var at=new Date();
-    var tid = (taskId!=null) ? taskId : findTask(plan);
-    var sid, idx;
-    if(st && st.active_session_id){
-      await closeActive(at);
-      sid=st.active_session_id; idx=(st.block_index||1)+1;
-    } else {
-      var ses=await dbIns("sessions", {interval_min:0, started_at:at.toISOString()});
-      sid=ses.data.id; idx=1;
-    }
-    var payload={session_id:sid, block_index:idx, planned:plan, status:"open",
-      planned_at:at.toISOString(), due_at:at.toISOString(), interval_min:0, mode:"stopwatch"};
-    if(tid) payload.task_id=tid;
-    var b=await dbIns("blocks", payload);
-    await dbUpd("state", {active_session_id:sid, active_block_id:b.data.id, block_index:idx, block_plan:plan,
-      block_total:0, due_at:at.toISOString(), paused:false, pause_remaining:0, mode:"stopwatch"}, {user_id:UID});
-    $("plan").value=""; _chimed="";
-  }
-  function switchTo(plan, taskId){
-    document.body.classList.remove("listing");         // picked from the list: back to the card
-    run(function(){ return startOn(plan, taskId); });
-  }
-  // start what the card or the Next line offers; a scheduled block is marked
-  // started, the same record the full app keeps
-  function startItem(it){
-    var tid = it.task ? it.task.id : findTask(it.title);
-    run(async function(){
-      await startOn(it.title, tid);
-      if(it.block && PLAN_OK && it.block.id>0){
-        try{ await dbUpd("plan_blocks", {started_at:new Date().toISOString()}, {id:it.block.id}); }catch(e){}
-      }
+  // -- settings --
+  function segSet(id, attr, val){ [].forEach.call($(id).querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", String(b.getAttribute(attr))===String(val) ? "true":"false"); }); }
+  function drawSettings(){
+    segSet("themeSeg","data-theme",prefs.theme); segSet("soundSeg","data-sound",prefs.sound?1:0);
+    segSet("chimeSeg","data-chime",prefs.chime); segSet("keysSeg","data-keys",prefs.keys?1:0);
+    var box=$("rtList"); box.textContent="";
+    prefs.routines.forEach(function(r, i){
+      var row=el("div","rt");
+      var n=el("input"); n.type="text"; n.value=r.name; n.maxLength=24; n.setAttribute("aria-label","Name of daily "+(i+1));
+      var m=el("input"); m.type="number"; m.min=1; m.max=600; m.value=r.min; m.setAttribute("aria-label","Minutes for "+r.name);
+      function save(){ var nm=n.value.trim(), mv=Math.round(+m.value); if(nm && mv>0){ r.name=nm.slice(0,24); r.min=Math.min(600,mv); savePrefs(); SIG={}; render(); } }
+      n.addEventListener("change", save); m.addEventListener("change", save);
+      row.appendChild(n); row.appendChild(m); row.appendChild(el("span",null,"min"));
+      row.appendChild(btn("quiet","Remove", function(){ prefs.routines.splice(i,1); savePrefs(); drawSettings(); SIG={}; render(); try{ $("rtAdd").focus(); }catch(e){} }, "Remove "+r.name));
+      box.appendChild(row);
     });
+    $("rtAdd").classList.toggle("hidden", prefs.routines.length>=4);
   }
-  function noteDone(t, at){
-    if(!DONE_TODAY.some(function(x){ return x.id===t.id; })) DONE_TODAY.unshift({id:t.id, name:t.name, completed_at:at});
-    MIRROR.done_today=DONE_TODAY.slice();
-  }
-  function startTyped(){
-    var v=$("plan").value.trim(); if(!v) return;
-    var t=findTaskFuzzy(v);
-    if(t){ switchTo(t.name, t.id); return; }
-    run(async function(){
-      var r=await dbIns("tasks", {name:cap(v), status:"open", tag:"adhoc"});
-      if(r.data && !TASKS.some(function(x){ return x.id===r.data.id; })) TASKS.unshift(r.data);
-      MIRROR.tasks=TASKS.slice(); saveMirror();
-      await startOn(cap(v), r.data ? r.data.id : null);
-    });
-  }
-  function goOff(){
-    run(async function(){
-      if(!st || !st.active_session_id) return;
-      var at=new Date();
-      await closeActive(at);
-      await dbUpd("sessions", {ended_at:at.toISOString()}, {id:st.active_session_id});
-      await clearState();
-      toast("Off.");
-    });
-  }
-  function activeTaskRow(s){
-    if(s.taskId){ var byId=TASKS.filter(function(x){ return x.id===s.taskId; })[0]; if(byId) return byId; }
-    return TASKS.filter(function(x){ return (x.name||"").trim().toLowerCase()===s.plan.toLowerCase(); })[0]||null;
-  }
-  function doneNow(){
-    var s=status(); if(!s.on) return;
-    var t=activeTaskRow(s);
-    run(async function(){
-      var at=new Date();
-      await closeActive(at);
-      await dbUpd("sessions", {ended_at:at.toISOString()}, {id:st.active_session_id});
-      await clearState();
-      if(t){
-        await dbUpd("tasks", {status:"done", completed_at:at.toISOString()}, {id:t.id});
-        TASKS=TASKS.filter(function(x){ return x.id!==t.id; }); MIRROR.tasks=TASKS.slice();
-        noteDone(t, at.toISOString()); saveMirror();
-        var f=frogToday();
-        if(f && !f.done && sameTitle(f.title, t.name)) await eatFrog();
-      }
-      toast(t ? "Done ✓ "+trunc(t.name,30) : "Done ✓");
-    });
-  }
-  function discardSession(){
-    if(!st || !st.active_session_id) return;
-    if(!confirm("Discard this block? Nothing will be recorded.")) return;
-    run(async function(){
-      var sid=st.active_session_id, bid=st.active_block_id;
-      if(bid) await dbDel("blocks", {id:bid});
-      var rest;
-      if(offlineNow()) rest=(MIRROR.blocks||[]).filter(function(x){ return x.session_id===sid && x.id!==bid; });
-      else { var r=await SB.from("blocks").select("id").eq("session_id",sid).limit(1); rest=r.data||[]; }
-      if(!rest.length) await dbDel("sessions", {id:sid});
-      else await dbUpd("sessions", {ended_at:new Date().toISOString()}, {id:sid});
-      await clearState();
-      toast("Discarded — nothing recorded.");
-    });
-  }
-  function delEntry(it){ run(async function(){ await dbDel("blocks", {id:it.id}); }); }
-  function finishTask(t){
-    var s=status();
-    if(s.on && isActiveTask(t,s)){ doneNow(); return; }
-    run(async function(){
-      var at=new Date().toISOString();
-      await dbUpd("tasks", {status:"done", completed_at:at}, {id:t.id});
-      TASKS=TASKS.filter(function(x){ return x.id!==t.id; });
-      MIRROR.tasks=TASKS.slice(); noteDone(t, at); saveMirror();
-      var f=frogToday();
-      if(f && !f.done && sameTitle(f.title, t.name)) await eatFrog();
-      render();
-      toast("Done ✓ "+trunc(t.name,30));
-    });
-  }
-  function addTask(){
-    var v=$("plan").value.trim(); if(!v) return;
-    $("plan").value="";
-    run(async function(){
-      var r=await dbIns("tasks", {name:cap(v), status:"open", tag:"adhoc"});
-      if(r.data && !TASKS.some(function(x){ return x.id===r.data.id; })) TASKS.unshift(r.data);
-      if(r.data) JUST_ADDED[r.data.id]=1;
-      MIRROR.tasks=TASKS.slice(); saveMirror();
-      render(); toast("Task added");
-    });
-  }
-  async function eatFrog(){
-    var t=frogToday(); if(!t) return;
-    try{
-      await dbUpd("frogs", {done:true, done_at:new Date().toISOString()}, {id:t.id});
-      t.done=true; t.done_at=new Date().toISOString();
-      MIRROR.frogs=FROGS.slice(); saveMirror(); render();
-      toast("🐸 Frog swallowed — the worst is behind you.");
-    }catch(e){ console.log(e); }
-  }
-  function hhmm(v){ if(!v) return null; var p=v.split(":"); if(p.length<2) return null;
-    var d=new Date(); d.setHours(parseInt(p[0],10), parseInt(p[1],10), 0, 0); return d; }
-  function addPast(desc, startHM, endHM){
-    run(async function(){
-      var s=hhmm(startHM), e=hhmm(endHM);
-      if(!s||!e||e<=s){ toast("Check the start and end times."); return; }
-      var mins=Math.max(1, Math.round((e.getTime()-s.getTime())/60000));
-      var t=findTaskFuzzy(desc);
-      var ses=await dbIns("sessions", {started_at:s.toISOString(), ended_at:e.toISOString(), interval_min:mins});
-      var payload={session_id:ses.data.id, block_index:1, planned:t?t.name:(desc||"(past entry)"), status:"logged",
-        planned_at:s.toISOString(), due_at:s.toISOString(), logged_at:e.toISOString(),
-        interval_min:mins, mode:"stopwatch", actual:t?t.name:(desc||null)};
-      if(t) payload.task_id=t.id;
-      await dbIns("blocks", payload);
-      toast("Logged "+hmin(mins)+" ✓");
-    });
+  function openSettings(){ drawSettings(); openSheet("settings"); }
+  function openHelp(){
+    var P=plan(), L=listTasks(), now=Date.now(), last=null;
+    blocksAll().forEach(function(b){ if(isAuto(b) && (!last || ms(b.logged_at)>ms(last.logged_at))) last=b; });
+    $("hPlan").textContent = P.length ? "Right now: "+P.length+" blocks for today." : "Right now: no plan has arrived for today.";
+    $("hList").textContent = "Right now: "+L.length+" item"+(L.length===1?"":"s")+" showing.";
+    $("hAuto").textContent = last ? "Latest: \u201c"+last.planned+"\u201d until "+hm(last.logged_at)+"." : "Nothing logged from Claude yet today.";
+    $("hSync").textContent = navigator.onLine===false ? "You are offline. Taps are kept on this device ("+OB.ops.length+" waiting) and sent when you are back."
+      : OB.ops.length ? OB.ops.length+" change"+(OB.ops.length===1?"":"s")+" waiting to be sent." : "Everything is saved.";
+    openSheet("help");
   }
 
   // ---------------- wiring ----------------
-  document.addEventListener("click", unlockAudio);
-  document.addEventListener("touchstart", unlockAudio, {once:true});
-
-  $("loginBtn").addEventListener("click", doLogin);
-  $("password").addEventListener("keydown", function(e){ if(e.key==="Enter") doLogin(); });
-  $("offBoot").addEventListener("click", function(){
-    var cu=null; try{ cu=localStorage.getItem("cadlite_uid"); }catch(e){}
-    if(cu) bootOffline(cu);
-  });
+  ["pointerup","touchend","click","keydown"].forEach(function(ev){ document.addEventListener(ev, unlockAudio, {passive:true}); });   // touch only counts as a gesture on release
+  $("loginForm").addEventListener("submit", doLogin);
+  $("offBoot").addEventListener("click", function(){ var cu=null; try{ cu=localStorage.getItem("cadlite_uid"); }catch(e){} if(cu) bootOffline(cu); });
   $("signOut").addEventListener("click", function(){
+    if(OB.ops.length && !confirm(OB.ops.length+" change(s) made offline have not been sent yet and will be lost. Sign out anyway?")) return;
     try{ localStorage.removeItem("cadlite_uid"); }catch(e){}
-    OFFBOOT=false; $("settings").classList.add("hidden"); SB.auth.signOut();
+    OFFBOOT=false; LOGGED=null; closeSheet("settings"); SB.auth.signOut();
   });
-
-  // one input: Enter adds to the list, ▶ (or ⌘/⇧-Enter) starts it now
-  $("goBtn").addEventListener("click", startTyped);
-  $("plan").addEventListener("keydown", function(e){
-    if(e.key!=="Enter") return;
-    if(e.metaKey || e.ctrlKey || e.shiftKey) startTyped(); else addTask();
+  $("elseForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var v=$("plan").value.trim(); if(!v) return;
+    var L=listTasks(), k=norm(v), t=L.filter(function(x){ return norm(labelOf(x))===k || norm(x.name)===k; })[0];   // exact match only: "email" never grabs a longer task
+    $("plan").value=""; $("plan").blur();
+    if(t) startTap({title:labelOf(t), task:t, taskId:t.id}); else startTap({title:cap(v)});
   });
-  $("listBtn").addEventListener("click", function(){ document.body.classList.add("listing"); window.scrollTo(0,0); });
-  $("listDone").addEventListener("click", function(){ document.body.classList.remove("listing"); });
-  document.addEventListener("keydown", function(e){
-    if(e.key==="Escape"){ document.body.classList.remove("listing"); $("settings").classList.add("hidden"); }
-  });
-  // the Limitless shell's gear opens these settings (theme, chime, account)
-  window.cadenceOpenSettings = function(){ $("settings").classList.remove("hidden"); };
-  $("moreBtn").addEventListener("click", function(){ prefs.showAll=!prefs.showAll; savePrefs(); render(); });
-
-  $("taskAddBtn").addEventListener("click", addTask);
-
-  $("pastToggle").addEventListener("click", function(){ $("pastBox").classList.toggle("hidden"); });
-  $("pCancel").addEventListener("click", function(){ $("pastBox").classList.add("hidden"); });
-  $("pLog").addEventListener("click", function(){
-    var d=$("pDesc").value.trim();
-    addPast(d, $("pStart").value, $("pEnd").value);
-    $("pDesc").value=""; $("pStart").value=""; $("pEnd").value="";
-    $("pastBox").classList.add("hidden");
-  });
-
-  $("gear").addEventListener("click", function(){ $("settings").classList.remove("hidden"); });
-  $("setDone").addEventListener("click", function(){ $("settings").classList.add("hidden"); });
+  $("undoBtn").addEventListener("click", undoTap);
+  $("autoLine").addEventListener("click", openRecord);
+  $("dockStop").addEventListener("click", function(){ stopTap(); });
+  $("tabPlan").addEventListener("click", function(){ prefs.tab="plan"; savePrefs(); render(); });
+  $("tabRecord").addEventListener("click", function(){ prefs.tab="record"; savePrefs(); render(); });
+  $("addTime").addEventListener("click", function(){ openEntry("add"); });
+  $("entryForm").addEventListener("submit", saveEntry);
+  $("eCancel").addEventListener("click", function(){ closeSheet("entrySheet"); });
+  $("eDelete").addEventListener("click", deleteEntry);
+  ["helpBtn","helpLink"].forEach(function(id){ $(id).addEventListener("click", openHelp); });
+  ["gearBtn","gearLink"].forEach(function(id){ $(id).addEventListener("click", openSettings); });
+  $("helpDone").addEventListener("click", function(){ closeSheet("help"); });
+  $("setDone").addEventListener("click", function(){ closeSheet("settings"); });
   $("vFull").addEventListener("click", function(){ switchVersion("full"); });
-  $("vLite").addEventListener("click", function(){ switchVersion("lite"); });
-  $("thDark").addEventListener("click", function(){ prefs.theme="dark"; savePrefs(); applyPrefs(); });
-  $("thLight").addEventListener("click", function(){ prefs.theme="light"; savePrefs(); applyPrefs(); });
-  $("swSound").addEventListener("change", function(){ prefs.sound=this.checked; savePrefs(); render(); });
-  document.querySelectorAll("#chimeSeg button").forEach(function(b){
-    b.addEventListener("click", function(){ prefs.chime=parseInt(b.dataset.chime,10); savePrefs(); applyPrefs(); render(); });
+  $("themeSeg").addEventListener("click", function(e){ var b=e.target.closest("button[data-theme]"); if(!b) return; prefs.theme=b.dataset.theme; savePrefs(); applyTheme(); drawSettings(); });
+  $("soundSeg").addEventListener("click", function(e){ var b=e.target.closest("button[data-sound]"); if(!b) return; prefs.sound=b.dataset.sound==="1"; savePrefs(); drawSettings(); if(prefs.sound){ unlockAudio(); setTimeout(chime, 120); } });
+  $("chimeSeg").addEventListener("click", function(e){ var b=e.target.closest("button[data-chime]"); if(!b) return; prefs.chime=parseInt(b.dataset.chime,10)||0; if(prefs.chime>0 && !prefs.sound){ prefs.sound=true; unlockAudio(); }   // a ding you asked for needs sound on
+    savePrefs(); drawSettings(); });
+  $("keysSeg").addEventListener("click", function(e){ var b=e.target.closest("button[data-keys]"); if(!b) return; prefs.keys=b.dataset.keys==="1"; savePrefs(); drawSettings(); });
+  $("rtAdd").addEventListener("click", function(){ if(prefs.routines.length<4){ prefs.routines.push({name:"New", min:10}); savePrefs(); drawSettings(); SIG={}; render();
+    try{ var ins=$("rtList").querySelectorAll("input[type=text]"); ins[ins.length-1].focus(); ins[ins.length-1].select(); }catch(e){} } });
+
+  var LASTCLK={t:0, x:0, y:0};
+  document.addEventListener("click", function(e){
+    if(!e.detail || !e.target.closest) return;                         // keyboard "clicks" are deliberate
+    var b=e.target.closest("button"); if(!b) return;
+    var now=Date.now();
+    if(now-LASTCLK.t<450 && Math.abs(e.clientX-LASTCLK.x)<32 && Math.abs(e.clientY-LASTCLK.y)<32){ e.stopPropagation(); e.preventDefault(); return; }
+    if(b.closest("#app, #dock")) LASTCLK={t:now, x:e.clientX, y:e.clientY};
+  }, true);
+
+  // keyboard: only when you are not typing, and only if shortcuts are on
+  document.addEventListener("keydown", function(e){
+    if(e.key==="Escape"){ var ts=topSheet(); if(ts){ closeSheet(ts); e.preventDefault(); } return; }
+    var tg=e.target, typing = tg && (tg.tagName==="INPUT" || tg.tagName==="TEXTAREA" || tg.tagName==="SELECT" || tg.isContentEditable);
+    if((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key==="z" || e.key==="Z") && !typing && UNDO && !topSheet()){ e.preventDefault(); undoTap(); return; }
+    if(typing || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !prefs.keys || topSheet() || !st || $("app").classList.contains("hidden")) return;
+    try{ if(window.frameElement && window.frameElement.inert) return; }catch(_){}      // the mixer is showing over this pane
+    var now=Date.now(), s=status(now), P=plan(), L=listTasks(), k=e.key;
+    if(k==="s" || k==="S"){ e.preventDefault(); if(s.on) stopTap(); else { var sg=suggestion(now, P, L); if(sg && sg.kind!=="break") startTap(sg); } }
+    else if(k==="d" || k==="D"){ if(s.on && s.taskId){ var t=taskById(s.taskId); if(t && sd(t)){ e.preventDefault(); doneTask(t); } } }
+    else if(k==="n" || k==="N"){ var n=nextUp(s, now, P, L, s.on?null:suggestion(now,P,L)); if(n && !n.brk){ e.preventDefault(); startTap(n); } }
+    else if(k>="1" && k<="9"){ var it=L.filter(function(x){ return x.priority===+k; })[0];      // the number shown on the row
+      if(it && !(s.on && s.taskId===it.id)){ e.preventDefault(); startTap({title:labelOf(it), task:it, taskId:it.id}); } }
+    else if(k==="/"){ e.preventDefault(); $("plan").focus(); }
+    else if(k==="?"){ e.preventDefault(); openHelp(); }
   });
 
-  window.addEventListener("online", function(){
-    toast("Back online — syncing…"); obBadge();
-    drainOutbox().then(function(){ if(!OB.ops.length){ refresh(); refreshExt(); } });
-  });
+  // coming back to the app: catch up at once (R11)
+  function wake(){ if(!UID || !st) return; refresh(); refreshExt(); try{ if(SWREG) SWREG.update(); }catch(e){} unlockAudioQuiet(); }
+  function unlockAudioQuiet(){ try{ if(audioCtx && prefs.sound && audioCtx.state!=="running") audioCtx.resume(); }catch(e){} }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) wake(); else { try{ saveMirror(); saveOB(); }catch(e){} } });
+  window.addEventListener("pageshow", function(e){ if(e.persisted) wake(); });
+  window.addEventListener("online", function(){ obBadge(); drainOutbox().then(function(){ if(!OB.ops.length){ refresh(); refreshExt(); } }); });
   window.addEventListener("offline", obBadge);
+  window.addEventListener("resize", function(){ if(st) render(); });
+  window.addEventListener("scroll", function(){ if(st && UNDO) drawUndo(); }, {passive:true});
 
-  if("serviceWorker" in navigator){
-    window.addEventListener("load", function(){ navigator.serviceWorker.register("sw.js").catch(function(){}); });
+  var SWREG=null, NEWVER=false;
+  if("serviceWorker" in navigator && location.protocol!=="file:"){
+    window.addEventListener("load", function(){
+      var had=!!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register("sw.js", {updateViaCache:"none"}).then(function(r){ SWREG=r; }).catch(function(){});
+      navigator.serviceWorker.addEventListener("controllerchange", function(){ if(had) NEWVER=true; });
+    });
+    document.addEventListener("visibilitychange", function(){
+      var a=document.activeElement, typing=a && (a.tagName==="INPUT" || a.tagName==="TEXTAREA");
+      if(!document.hidden && NEWVER && !typing && !topSheet() && PENDING===0 && !OB.ops.length){ NEWVER=false; location.reload(); }
+    });
   }
   if(!REDIRECTING) init();
 </script>

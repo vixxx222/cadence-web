@@ -1,7 +1,7 @@
 // Cadence Lite service worker — installable + openable offline.
 // Network-FIRST for the page so a deploy is never stuck behind a cached copy;
 // cache is the offline fallback. Supabase is never cached (always live).
-const CACHE = "cadence-lite-v7";
+const CACHE = "cadence-lite-v8";
 const SHELL = [
   "./", "./index.html", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png",
@@ -9,13 +9,15 @@ const SHELL = [
 ];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL).catch(() => {})).then(() => self.skipWaiting()));
+  // all or nothing: if the shell cannot be fetched whole, this install fails and the old worker and its cache stay
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // only this app's old caches: Cadence, Lite, Limitless and soundlab share one origin
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("cadence-lite-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -33,8 +35,13 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("./index.html", copy)).catch(() => {});
+          if (!res || !res.ok) {                    // a 404 or 503 from the host must never replace the offline copy
+            return caches.match("./index.html").then((r) => r || res);
+          }
+          if ((res.headers.get("content-type") || "").indexOf("text/html") >= 0) {   // not a manifest or icon opened directly
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put("./index.html", copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() => caches.match("./index.html").then((r) => r || caches.match(req)))
