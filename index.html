@@ -874,7 +874,7 @@
       <div class="opt"><span>Daily focus goal (hours)</span>
         <input type="number" id="goalHrs" min="0.5" max="16" step="0.5" style="width:70px">
       </div>
-      <div class="opt"><span>Morning routine slot</span>
+      <div class="opt" data-routine><span>Morning routine slot</span>
         <input type="time" id="routineTime" style="width:110px">
       </div>
 
@@ -882,7 +882,7 @@
       <div class="opt"><span>Focus stats + goal</span><label class="sw"><input type="checkbox" data-mod="stats"><i></i></label></div>
       <div class="opt"><span>Areas breakdown</span><label class="sw"><input type="checkbox" data-mod="areas"><i></i></label></div>
       <div class="opt"><span>Quick plan chips</span><label class="sw"><input type="checkbox" data-mod="chips"><i></i></label></div>
-      <div class="opt"><span>Morning routine</span><label class="sw"><input type="checkbox" data-mod="routine"><i></i></label></div>
+      <div class="opt" data-routine><span>Morning routine</span><label class="sw"><input type="checkbox" data-mod="routine"><i></i></label></div>
       <div class="opt"><span>Today's list</span><label class="sw"><input type="checkbox" data-mod="todos"><i></i></label></div>
       <div class="opt"><span>Session length</span><label class="sw"><input type="checkbox" data-mod="length"><i></i></label></div>
       <div class="opt"><span>Block off time</span><label class="sw"><input type="checkbox" data-mod="breaks"><i></i></label></div>
@@ -1004,6 +1004,10 @@
     }catch(e){ return JSON.parse(JSON.stringify(DEFAULT_PREFS)); }
   }
   function savePrefs(){ try{ localStorage.setItem("cadence_prefs", JSON.stringify(prefs)); }catch(e){} }
+  function sarahAcct(){ return EMAIL.toLowerCase()==="sarahbenski@gmail.com"; }
+  // The routine card is retired on Victor's account (2026-12-27): the Daily row in the Simple view replaced it.
+  // Sarah's account keeps it. Nothing in routine_log was touched.
+  function routineShown(){ return EXT && prefs.show.routine && sarahAcct(); }
   function applyPrefs(){
     document.documentElement.setAttribute("data-theme", prefs.theme);
     document.documentElement.setAttribute("data-sarah", prefs.sarah ? "1" : "0");
@@ -1030,7 +1034,8 @@
     $("card-past").classList.toggle("off", !prefs.show.past);
     $("todayHead").classList.toggle("off", !prefs.show.timeline);
     $("timeline").classList.toggle("off", !prefs.show.timeline);
-    $("card-routine").classList.toggle("off", !prefs.show.routine || !EXT);
+    $("card-routine").classList.toggle("off", !routineShown());
+    document.querySelectorAll("[data-routine]").forEach(function(o){ o.classList.toggle("off", !sarahAcct()); });
     $("card-tasks").classList.toggle("off", !prefs.show.tasks || !EXT);
     $("card-missions").classList.toggle("off", !prefs.show.missions || !EXT);
     $("card-todos").classList.toggle("off", !prefs.show.todos || !TODO);
@@ -1238,7 +1243,7 @@
     applyPrefs();
     obBadge();
     // Sarah's account: her mode greets her on first sign-in, automatically
-    if(EMAIL.toLowerCase()==="sarahbenski@gmail.com" && localStorage.getItem("sarah_welcomed")!=="1"){
+    if(sarahAcct() && localStorage.getItem("sarah_welcomed")!=="1"){
       try{ localStorage.setItem("sarah_welcomed","1"); }catch(e){}
       prefs.sarah=true; savePrefs(); applyPrefs(); playSarahIntro();
     }
@@ -1876,7 +1881,7 @@
       (byHour[h]=byHour[h]||[]).push(it);
     });
     // ghost slot for the morning routine until it's done
-    if(EXT && prefs.show.routine && !(ROUTINE && ROUTINE.done_movement && ROUTINE.done_mind)){
+    if(routineShown() && !(ROUTINE && ROUTINE.done_movement && ROUTINE.done_mind)){
       var rh = parseInt((prefs.routineTime||"08:00").split(":")[0],10);
       if(rh>=0 && rh<=23){
         (byHour[rh]=byHour[rh]||[]).unshift({ghost:true, startHM:prefs.routineTime, endHM:"", minutes:30,

@@ -2,7 +2,7 @@
 // Strategy: network-FIRST for the page (so new deploys always show when online,
 // never stuck on a cached version), cache as the offline fallback. The Supabase
 // API is never cached (always live); the supabase-js library is cache-first.
-const CACHE = "cadence-shell-v6";
+const CACHE = "cadence-shell-v7";
 const SHELL = [
   "./",
   "./index.html",
@@ -21,7 +21,8 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // only this app's old caches: Cadence, Lite, Limitless and soundlab share one origin
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("cadence-shell-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
