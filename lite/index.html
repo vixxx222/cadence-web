@@ -422,7 +422,7 @@
       </div>
     </div>
     <div class="opt" style="display:block">
-      <span>Daily<span class="hint">things you do every day, with a target in minutes (up to 4)</span></span>
+      <span>Daily<span class="hint">things you do every day, with a target in minutes (up to 4); the row goes away once all are met</span></span>
       <div id="rtList"></div>
       <button type="button" id="rtAdd" style="margin-top:10px">Add one</button>
     </div>
@@ -441,13 +441,13 @@
       <dt>The card at the top</dt>
       <dd>What you are on, if you told Cadence. Otherwise what your plan says is happening now, with a Start button. Tap a row in your list or plan to start the clock on it; under Record, tapping an entry corrects it. Whatever you tap, Undo appears right after. (Something stopped within 30 seconds of starting is treated as a slip and simply not recorded.)</dd>
       <dt>The buttons</dt>
-      <dd>Done marks the list item done and stops the clock. Stop keeps the minutes. Discard stops and records nothing. The circle on a list row marks it done without starting anything. A Daily button starts a clock with a target; tap it again to stop.</dd>
+      <dd>Done marks the list item done and stops the clock. Stop keeps the minutes. Discard stops and records nothing. The circle on a list row marks it done without starting anything. A Daily button starts a clock with a target; tap it again to stop. Time you clock on "Training", "Gym" or a "Morning routine: 10 min meditation, 20 min exercise" block counts too. The row goes away once every target is met and comes back the next day.</dd>
       <dt>Today's plan</dt>
       <dd>Your evening close in Command Center writes tomorrow's schedule and sends it here. Cadence does not make the plan and cannot change it. <span id="hPlan"></span></dd>
       <dt>Should Do</dt>
       <dd>Your one list, copied here from the Should Do file. Ticking the circle marks the item done on the list too, within 15 minutes. To add, move or drop an item, say so in any Claude session ("add ...", "later 4", "drop 4"). The field under the list only starts a clock; it adds nothing to the list. <span id="hList"></span></dd>
       <dt>What gets recorded without you</dt>
-      <dd>Your Claude sessions are logged every 15 minutes, named after the session. Those entries are marked "auto" and cannot be edited here, because the next sync rewrites them. Anything away from Claude (a call, the gym, a drive) is recorded only if you tap it or add it afterwards. <span id="hAuto"></span></dd>
+      <dd>Your Claude sessions are logged every 15 minutes, named after the session. Record adds them up as one line, "Claude sessions"; tap it to see each one. They are marked "auto" and cannot be edited here, because the next sync rewrites them. Anything away from Claude (a call, the gym, a drive) is recorded only if you tap it or add it afterwards. <span id="hAuto"></span></dd>
       <dt>Left something running?</dt>
       <dd>After 3 hours the card asks whether you are still on it. After 12 hours it is closed at its likely end (when the next thing was recorded, or 2 hours in) and listed under Record as "closed for you", where you can correct it.</dd>
       <dt>The record</dt>
@@ -967,6 +967,29 @@
     var n=norm(title); if(!n) return null;
     return prefs.routines.filter(function(r){ return norm(r.name)===n; })[0]||null;
   }
+  // What else fills a daily, so a "Training" or "Morning routine" block counts too. Strict on purpose: real titles
+  // include "UPS shipping run", "Run /waiting on the sessions" and "train to Beijing".
+  var DAILY_ALSO=[
+    {is:/^(meditat|mindful)/i, has:/^(meditat\w*|waking up)\b/i},
+    {is:/^(exercis|work ?out|training|gym)/i,
+     has:/^(exercis\w*|work ?outs?|gym|strength|weights|cardio|yoga|push[- ]?ups?)\b|^(training|swim(ming)?|run(ning)?|jog(ging)?)$/i}];
+  function countsFor(r, part){
+    return norm(part)===norm(r.name) || DAILY_ALSO.some(function(a){ return a.is.test(r.name) && a.has.test(part); });
+  }
+  // Minutes of a block that go to daily r. One activity takes the whole block. A combined one ("Morning routine:
+  // 10 min meditation, 20 min exercise, 10 min reading") fills its parts in the order they are listed.
+  function dailyShare(title, r, mins){
+    if(routineOf(title)===r) return mins;
+    var parts=cleanTitle(title).replace(/\([^)]*(\)|$)/g," ").split(/[:,;+&·]|\band\b|\bthen\b/i).map(function(t){
+      var m=/(\d+)\s*min(ute)?s?\b/i.exec(t), name=t.replace(/(\d+)\s*min(ute)?s?\b(\s+of\b)?/i," ").replace(/\s+/g," ").trim();
+      return {name:name, min:m?+m[1]:0, to:prefs.routines.filter(function(x){ return countsFor(x, name); })[0]||null};
+    }).filter(function(x){ return x.min || x.to; });
+    if(!parts.some(function(x){ return x.to===r; })) return 0;
+    if(parts.length===1) return mins;
+    var left=mins, got=0;
+    parts.forEach(function(x){ var take=Math.min(left, x.min||x.to.min); if(x.to===r) got+=take; left-=take; });
+    return got;
+  }
 
   // -- minutes --
   function minsToday(b, now){                       // the part of a block that falls today
@@ -1208,20 +1231,25 @@
     });
   }
   function routineMin(r, s, now){
-    var m=0; loggedToday().forEach(function(b){ if(!isAuto(b) && routineOf(b.planned)===r) m+=minsToday(b, now); });
-    if(s.on && routineOf(s.plan)===r) m+=runningToday(s, now);
+    // a Should Do item counts only when it is named exactly after the daily
+    function share(title, taskId, mins){ return (taskId && routineOf(title)!==r) ? 0 : dailyShare(title, r, mins); }
+    var m=0; loggedToday().forEach(function(b){ if(!isAuto(b)) m+=share(b.planned, b.task_id, minsToday(b, now)); });
+    if(s.on) m+=share(s.plan, s.taskId, runningToday(s, now));
     return m;
   }
   function drawDaily(s, now){
-    var rs=prefs.routines;
-    $("dailySec").classList.toggle("hidden", !rs.length);
+    // gone once every target is met, back tomorrow; stays while one is running, because its button is the stop
+    var rs=prefs.routines, sec=$("dailySec");
+    var hide=rs.every(function(r){ return !(s.on && routineOf(s.plan)===r) && Math.floor(routineMin(r, s, now))>=r.min; });
+    if(hide) leaving(sec);
+    sec.classList.toggle("hidden", hide);
     var sig=rs.map(function(r){ var on=s.on && routineOf(s.plan)===r; return r.name+":"+r.min+":"+(on?"on":"")+":"+Math.floor(routineMin(r,s,now)); }).join("|");
     paint("dailyRow", sig, function(box){
       rs.forEach(function(r){
         var on=s.on && routineOf(s.plan)===r, m=Math.floor(routineMin(r, s, now)), did=m>=r.min;
         var b=el("button","chip"+(on?" on":"")+(did?" did":"")); b.type="button";
         b.appendChild(el("span", null, r.name));
-        b.appendChild(el("span","m", on ? (m+" of "+r.min+" min · stop") : did ? ("✓ "+m+" min") : m>0 ? (m+" of "+r.min+" min") : (r.min+" min")));
+        b.appendChild(el("span","m", on ? (m+" of "+r.min+" min · stop") : did ? ("✓ "+m+" min") : (m+" of "+r.min+" min")));
         b.setAttribute("aria-pressed", on?"true":"false"); b.setAttribute("data-k", "rt:"+r.name);
         b.addEventListener("click", function(){ if(on) stopTap(); else startTap({title:r.name}); });
         box.appendChild(b);
@@ -1305,6 +1333,21 @@
       .map(function(b){ var s=ms(b.planned_at); return {id:b.id, s:s, e:ms(b.logged_at)||s, title:(b.planned||"").trim(), min:b.interval_min||0, auto:false, left:true, row:b}; })
       .sort(function(a,b){ return b.s-a.s; }).slice(0,8);
   }
+  var CLAUDE="Claude sessions", AUTO_OPEN=false;
+  function minsOfEntry(e){ return e.s>=dayStartMs(0) ? e.min : Math.max(0,(e.e-dayStartMs(0))/60000); }
+  // the Claude sync writes nearly every block, so it gets one line; a tap opens the sessions behind it
+  function autoRow(A){
+    var names={}, min=0; A.forEach(function(e){ names[e.title]=1; min+=minsOfEntry(e); });
+    var n=Object.keys(names).length, row=el("div","row"), main=el("button","main"); main.type="button"; main.setAttribute("data-k","auto");
+    main.setAttribute("aria-expanded", AUTO_OPEN?"true":"false");
+    main.appendChild(el("span","k",hm(A[A.length-1].s)));
+    var tx=el("span","tx"); tx.appendChild(el("span","a",CLAUDE));
+    tx.appendChild(el("span","b", n+(n===1?" session":" sessions")+" · "+(AUTO_OPEN?"tap to hide":"tap to see")+(n===1?" it":" them")));
+    main.appendChild(tx); main.appendChild(el("span","tag plain","auto")); main.appendChild(el("span","m",hmin(min)));
+    main.addEventListener("click", function(){ AUTO_OPEN=!AUTO_OPEN; render(); });
+    main.style.width="100%";
+    row.appendChild(main); return row;
+  }
   function entryRow(e, dated){
     var row=el("div","row"), main=el("button","main"); main.type="button"; main.setAttribute("data-k", "entry:"+e.id);
     main.appendChild(pre(e.auto ? "Recorded automatically: " : "Edit: "));
@@ -1374,7 +1417,7 @@
   function drawRecord(s, now){
     var total=totalToday(s, now), D=doneToday(), E=entries();
     var by={};
-    E.forEach(function(e){ by[e.title]=(by[e.title]||0)+(e.s>=dayStartMs(0) ? e.min : Math.max(0,(e.e-dayStartMs(0))/60000)); });
+    E.forEach(function(e){ var k=e.auto ? CLAUDE : e.title; by[k]=(by[k]||0)+minsOfEntry(e); });
     if(s.on) by[s.plan]=(by[s.plan]||0)+runningToday(s, now);
     var names=Object.keys(by).filter(function(k){ return by[k]>=1; }).sort(function(a,b){ return by[b]-by[a]; });
     var sig=[Math.floor(total), D.map(function(t){ return t.id; }).join(","), names.map(function(k){ return k+":"+Math.floor(by[k]); }).join(",")].join("|");
@@ -1406,7 +1449,7 @@
         box.appendChild(rows);
       }
     });
-    var esig=E.concat(closedForYou()).map(function(e){ return [e.id, e.s, e.e, e.title, e.min, e.auto?"a":"", e.left?"n":""].join("~"); }).join("|")+"#"+(s.on?s.plan+hm(s.startMs)+Math.floor(s.elapsedSec/60):"");
+    var esig=E.concat(closedForYou()).map(function(e){ return [e.id, e.s, e.e, e.title, e.min, e.auto?"a":"", e.left?"n":""].join("~"); }).join("|")+"#"+(AUTO_OPEN?"o":"")+(s.on?s.plan+hm(s.startMs)+Math.floor(s.elapsedSec/60):"");
     paint("entryList", esig, function(box){
       if(s.on){
         var r0=el("div","row on"), m0=el("div","main");
@@ -1416,7 +1459,10 @@
         r0.appendChild(m0); box.appendChild(r0);
       }
       if(!E.length && !s.on){ box.appendChild(el("div","empty","No entries yet.")); return; }
-      E.forEach(function(e){ box.appendChild(entryRow(e, false)); });
+      E.forEach(function(e){ if(!e.auto) box.appendChild(entryRow(e, false)); });
+      var A=E.filter(function(e){ return e.auto; });
+      if(A.length) box.appendChild(autoRow(A));
+      if(AUTO_OPEN) A.forEach(function(e){ box.appendChild(entryRow(e, false)); });
       var C=closedForYou();
       if(C.length){
         box.appendChild(el("div","grp","Closed for you on earlier days"));
