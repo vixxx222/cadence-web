@@ -522,7 +522,7 @@
 <div id="live" class="sr" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
-<script src="brain.js?v=10"></script>
+<script src="brain.js?v=11"></script>
 <script>
   var SUPABASE_URL = "https://snglqwfngmkhxtsvxuvp.supabase.co";
   var SUPABASE_KEY = "sb_publishable_HHHnwWx1BJ8l4uMbxt1XjQ_Mfwekcod";
@@ -1139,7 +1139,7 @@
   function brainPlan(P){ return P.map(function(b){ return {id:b.id, s:ms(b.start_at), e:ms(b.end_at), title:cleanTitle(b.title), brk:isBreak(b), block:b}; }); }
   function brainCtx(now, P, L, s){
     return {now:now, items:L.map(brainItem), plan:brainPlan(P), skip:SKIP, finished:FIN, sessions:meta().s, tz:meta().tz, hist:histAll(), done:doneAll(),
-            run:{on:!!(s&&s.on), title:s&&s.plan, taskId:s&&s.taskId}};
+            run:{on:!!(s&&s.on), title:s&&s.plan, taskId:s&&s.taskId, s:s&&s.startMs}};
   }
   var PCACHE={k:"", v:null};
   function picks(now, P, L){
@@ -1898,6 +1898,9 @@
     });
   }
   async function reopenRow(t){
+    if(!offlineNow()){                              // the list may have taken this row in since it was ticked: go by what it is called now
+      try{ var q=await SB.from("tasks").select("id,tag,name").eq("id", rid(t.id)).maybeSingle(); if(q && q.data && q.data.tag) t=Object.assign({}, t, {tag:q.data.tag, name:q.data.name}); }catch(e){}
+    }
     var parts=(t.tag||"").split("|");
     var tag = (parts[0]==="sd" || parts[0]==="sdd" || parts[0]==="sdm") ? "sdd|"+parts.slice(1).join("|") : t.tag;   // an OPEN "sdd|" row: should_mirror.py puts the item back on the list
     ok(await dbUpd("tasks", {status:"open", completed_at:null, tag:tag}, {id:t.id}));
@@ -2058,7 +2061,8 @@
     clearBox(); if(!STAYS) $("plan").blur();
     if(x.do!=="ask" && x.do!=="find") closeAnswer();
     switch(x.do){
-      case "start": startTap(x.item ? {title:labelOf(x.item.task), task:x.item.task, taskId:x.item.id, link:x.item.link, at:x.at, target:x.target} : {title:x.title, at:x.at, target:x.target}); break;
+      case "start": startTap(x.item ? {title:labelOf(x.item.task), task:x.item.task, taskId:x.item.id, link:x.item.link, at:x.at, target:x.target}
+        : x.block ? {title:x.block.title, block:x.block.block, planId:x.block.id, link:BRAIN.sessionFor(x.block.title, meta().s), at:x.at, target:x.target} : {title:x.title, at:x.at, target:x.target}); break;
       case "primary": var c=boxCtx(); if(c.sg) startTap(Object.assign({}, c.sg, {at:x.at, target:x.target})); break;
       case "next": var n=boxCtx().nx; if(n) startTap(n); break;
       case "stop": stopTap(x.at ? new Date(x.at) : undefined); break;

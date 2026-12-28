@@ -120,7 +120,7 @@
       [PRE+"\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b", function(m){ return ymd(+m[1],+m[2]-1,+m[3]); }],
       [PRE+"\\b"+MRE+"\\s*(\\d{1,2})(?:st|nd|rd|th)?\\b(?:,?\\s*(\\d{4}))?(?!:)", function(m){ return ahead(MON.indexOf(m[1].slice(0,3)),+m[2],m[3]); }],
       [PRE+"\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?"+MRE+"\\b(?:,?\\s*(\\d{4}))?", function(m){ return ahead(MON.indexOf(m[2].slice(0,3)),+m[1],m[3]); }],
-      [PRE+"\\b(?!24/7)(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?\\b", function(m){ var a=+m[1], b=+m[2]; return a>12 ? ahead(b-1,a,m[3]) : ahead(a-1,b,m[3]); }],
+      ["(?:(?:\\b(?:due|by|on|before|until|till)\\s+)+(?!24/7)(\\d{1,2})/(\\d{1,2})(?:/(\\d{2,4}))?\\b|"+PRE+"\\b(\\d{1,2})/(\\d{1,2})/(\\d{2,4})\\b|\\b(?!24/7)(\\d{1,2})/(\\d{1,2})(?=\\s*$|\\s+(?:to|in)\\s+(?:need|should|next|later)\\b))", function(M){ var m=M[1]?[0,M[1],M[2],M[3]]:M[4]?[0,M[4],M[5],M[6]]:[0,M[7],M[8],null]; var a=+m[1], b=+m[2]; return a>12 ? ahead(b-1,a,m[3]) : ahead(a-1,b,m[3]); }],
       [PRE+"\\b(?:today|tonight|now)\\b(?=\\s*$|\\s+(?:to|in|at)\\b)", function(){ return today; }],
       [PRE+"\\b(?:today|tonight)\\b(?!')", function(){ return today; }],
       [PRE+"\\b(?:the )?day after tomorrow\\b", function(){ return addDays(today,2); }],
@@ -187,13 +187,23 @@
     if(best==null || e-best>12*3600000) return null;
     return {s:best, e:e, rest:(text.slice(0,m.index)+" "+text.slice(m.index+m[0].length)).replace(/\s+/g," ").trim()};
   }
-  function since(text, now){                          // "since 14:10", "20 min ago", "at 9"
+  function since(text, now, bare){                    // "since 14:10", "20 min ago", and "at 14:10" unless bare
     var t=fold(text), m=/\b(.+?)\s+ago\b/.exec(t), d;
     if(m && (d=duration(m[1])) ){ var i=t.search(/\b(?:about |around )?(?:\d|an? |half|one|two)[^]*?ago\b/); return {at:now-d.min*MIN, rest:(text.slice(0,i<0?0:i)+" "+text.slice(m.index+m[0].length)).replace(/\s+/g," ").trim()}; }
-    m=/\b(?:since|at|from)\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?\b/.exec(t);
-    if(m){ var c=clock(m[1],m[2],m[3],now); if(c!=null && now-c<=16*3600000) return {at:c, rest:(text.slice(0,m.index)+" "+text.slice(m.index+m[0].length)).replace(/\s+/g," ").trim()}; }
+    m=(bare ? /\b(since|from)\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?\b/ : /\b(since|at|from)\s+(\d{1,2})(?::(\d\d))?\s*(am|pm)?\b/).exec(t);
+    if(m){ var c=clock(m[2],m[3],m[4],now); if(c!=null && now-c<=(m[1]==="at"?4:16)*3600000) return {at:c, rest:(text.slice(0,m.index)+" "+text.slice(m.index+m[0].length)).replace(/\s+/g," ").trim()}; }
     return null;
   }
+
+  // "in 20 min" -> when that is. {at, rest}
+  function inAWhile(text, now){
+    var t=fold(text), m=/\bin\s+(?:about\s+)?((?:an?|one|two|half an?|\d{1,3}(?:[.,]\d)?)\s*(?:h|hrs?|hours?|m|mins?|minutes?)\b(?:\s+and a half)?)/.exec(t); if(!m) return null;
+    var d=duration(m[1]); if(!d) return null;
+    return {at:now+d.min*MIN, rest:(text.slice(0,m.index)+" "+text.slice(m.index+m[0].length)).replace(/\s+/g," ").trim()};
+  }
+  var PASTVERB={paid:"pay", sent:"send", bought:"buy", booked:"book", canceled:"cancel", cancelled:"cancel", ordered:"order", shipped:"ship", signed:"sign", submitted:"submit", fixed:"fix",
+    mailed:"mail", emailed:"email", called:"call", answered:"answer", "replied to":"reply", picked:"pick", decided:"decide"};
+  var ATIME=/\b(?:at|@)\s*\d{1,2}(?::\d\d)?\s*(?:am|pm)?\b|\b\d{1,2}(?::\d\d)?\s*(?:am|pm)\b/;
 
   // ---------------- what a typed line means ----------------
   var BANDS={need:"need", should:"should", next:"next", later:"later"}, BANDSAY={need:"Need", should:"Should", next:"Next", later:"Later"};
@@ -211,19 +221,22 @@
     function orig(from){ return tidy(text.slice(from)); }
     function none(say){ return {do:"none", say:say}; }
     // -- small makers --
-    function startOf(what, more){
-      var x=what, at=null, target=null, s=since(x,now), d;
+    function startOf(what, bare){
+      var x=what, at=null, target=null, s=since(x,now,bare), d;
       if(s){ at=s.at; x=s.rest; }
+      else if(!bare && /\bat\s+\d{1,2}(?::\d\d)?\s*(?:am|pm)?\s*$/.test(fold(x))) return [none("That time is not in the last few hours. To plan it, type \u201cadd "+x+"\u201d.")];
       d=/\bfor\b/.test(fold(x)) ? duration(x) : null;
       if(d){ target=d.min; x=d.rest.replace(/\bfor\s*$/i,"").replace(/\bfor\s+(?=$)/i,"").trim(); }
       x=tidy(x.replace(/\s+(now|again)$/i,""));
       var tail=(at ? ", since "+hmOf(at) : "")+(target ? ", for "+hmin(target) : "");
       if(!x) return [run.on||!ctx.primary ? none("Start what? Type a name or a number.") : {do:"primary", at:at, target:target, say:"Start "+ctx.primary+tail}];
-      var f=findItem(x, items), res=[];
+      var f=findItem(x, items), res=[], day0=keyOf(new Date(now)), Q0=tokens(x);
+      if(f.num==null) (ctx.plan||[]).forEach(function(b){ if(res.length || b.brk || keyOf(new Date(b.s))!==day0) return; var T0=tokens(b.title.replace(/\([^)]*(\)|$)/g," "));
+        if(cover(Q0,T0).c>=.95 && cover(T0,Q0).c>=.6) res.push({do:"start", block:b, title:b.title, at:at, target:target, say:"Start "+b.title+tail+" (on your schedule at "+hmOf(b.s)+")"}); });
       if(f.num!=null && !f.hits.length) return [none("There is no number "+f.num+" on the list.")];
       if(f.hits.length && (f.sure || f.top>=.7)) f.hits.slice(0, f.sure?1:3).forEach(function(i){ res.push({do:"start", item:i, title:nm(i), at:at, target:target, say:"Start "+nm(i)+tail}); });
       if(f.num==null && !(f.hits.length && f.top>=1.2)) res.push({do:"start", title:cap(x), at:at, target:target, say:"Start the clock on "+q(cap(x))+tail});
-      return more ? res : res;
+      return res;
     }
     function addOf(what, forced){
       var x=what, band=null, dot="vix", mm, due=null;
@@ -233,6 +246,7 @@
       x=x.replace(/\s*\b(?:to|on|onto)\s+(?:my|the)\s+(?:list|to-?dos?|to-?do list|should do(?: list)?)\s*$/i,"");
       var w=when(x, now); if(w){ due=w.key; x=w.rest; }
       if(!band && (mm=/\s*\b(?:to|in|on|under)\s+(?:the\s+)?(need|should|next|later)\s*$/i.exec(x))){ band=mm[1].toLowerCase(); x=x.slice(0,mm.index); }
+      if(due) x=x.replace(/\s+(morning|afternoon|evening)$/i, " in the $1").replace(/\s+night$/i, " at night").replace(/^to\s+/i,"");
       x=cap(tidy(x)); if(!x) return none("Add what?");
       if(!band) band = due && daysBetween(keyOf(new Date(now)),due)>7 ? "later" : "should";
       var dup=items.filter(function(i){ return same(nm(i),x)||same(i.name,x); })[0];
@@ -248,7 +262,8 @@
       }
       var f=findItem(x, items);
       if(!f.hits.length) return [none(f.num!=null ? "There is no number "+f.num+" on the list." : "Nothing on your list matches "+q(x)+".")];
-      return f.hits.slice(0, f.sure?1:3).map(function(i){ return make([i]); });
+      var opts=f.hits.slice(0, f.sure?1:3).map(function(i){ return make([i]); });
+      return f.sure && (f.num!=null || f.top>=.8) ? opts : [none(opts.length>1 ? "Which one?" : "Is this the one?")].concat(opts);
     }
     function mkDone(L){ return {do:"done", items:L, say:"Done: "+L.map(nm).join(", ")}; }
     function mkMove(b){ return function(L){ return {do:"move", items:L, band:b, say:"Move "+L.map(nm).join(", ")+" to "+BANDSAY[b]}; }; }
@@ -259,6 +274,11 @@
 
     if(!t) return out;
     t=t.replace(/[.!]+$/,"").trim();
+    if(/^(?:done|finished|drop|remove|delete|clear|move|push|postpone|park|later)\s+(?:with\s+)?(?:everything|all|it all|all of (?:it|them)|the (?:whole )?list|list)\b/.test(t)) return add(none("Name the items, by number or by words, like \u201cdone 3 and 5\u201d."));
+    if(/^(no|nope|thanks|thank you|hi|hello|hey|test|nothing|never ?mind)$/.test(t)) return add(none("Nothing to do for that."));
+    if(/^help( me)?$/.test(t)) return add({do:"panel", name:"help", say:"Show what you can type"});
+    var NOT=/\b(not|never|didn'?t|haven'?t|hasn'?t|isn'?t|aren'?t|wasn'?t|couldn'?t|won'?t|can'?t)\b/.test(t) && !/^(?:not now|not this|don'?t (?:record|log|count))/.test(t);
+    if((m=/^cancel\s+#?(\d{1,3})$/.exec(t))) return add(none("Type \u201cdrop "+m[1]+"\u201d to take it off the list."));
     // -- one-word orders --
     if(/^(undo|oops|undo (that|it|last)|take (that|it) back|revert)$/.test(t)) return add({do:"undo", say:"Undo the last thing"});
     if(/^(discard( (this|it))?|cancel( (this|it))?|scrap (this|it)|don'?t (record|log|count) (this|it))$/.test(t)) return add(run.on ? {do:"discard", say:"Stop "+run.title+" and record nothing"} : none("Nothing is running."));
@@ -266,8 +286,10 @@
     if(/^(next|next one|start (the )?next( one)?)$/.test(t)) return add(ctx.next ? {do:"next", say:"Start "+ctx.next} : none("Nothing is lined up after this."));
     if(/^(resume|continue|back|unpause|carry on|keep going)$/.test(t)) return add(run.on ? none("The clock is already on "+run.title+".") : ctx.last ? {do:"start", item:ctx.last.item||null, title:ctx.last.title, say:"Start "+ctx.last.title+" again"} : none("Nothing to go back to yet today."));
     if(/^(start|go|begin|ok|yes|let'?s go)$/.test(t)) return add(run.on ? none("The clock is already on "+run.title+".") : ctx.primary ? {do:"primary", say:"Start "+ctx.primary} : none("Nothing is lined up."));
+    if(/^(?:stop|pause|done)\s+in\s+/.test(t) && inAWhile(text,now)) return add(none("It stops when you stop. Type \u201cstop\u201d then, or \u201cstopped 10 min ago\u201d afterwards."));
     if((m=/^(stop (?:the )?(?:clock|timer)|stop|stopped|paused?|break|take a break|taking a break|lunch break|i'?m (?:off|stopping)|done for (?:now|today|the day)|that'?s it for (?:now|today))(\s+(?:at|since|from)?\s*.+)?$/.exec(t)) && (!m[2] || since(m[2],now) || duration(m[2]))){
       var ago=m[2] ? since(m[2],now) : null;
+      if(ago && run.on && run.s && ago.at<=run.s) return add(none(run.title+" was not started yet at "+hmOf(ago.at)+"."));
       if(!m[2] || ago) return add(run.on ? {do:"stop", at:ago?ago.at:null, say:"Stop "+run.title+(ago?" at "+hmOf(ago.at):"")+" and keep the time"} : none("Nothing is running."));
     }
     if((m=/^(?:open |show |go to |see )?(?:the |my )?(list|should do|todos?|to-dos?|plan|schedule|record|log|week|habits?|daily|dailies|settings|preferences|help|commands|sound|sounds|mixer|music|close|hide)$/.exec(t))){
@@ -280,20 +302,28 @@
     if(/^(unmute|sound on)$/.test(t)) return add({do:"set", key:"soundtrack", val:true, say:"Turn the focus sound on"});
 
     // -- questions --
-    if(/\?$/.test(t) || (QWORD.test(t) && !/^do\s+(?!i\b)/.test(t) && !/^did\s+(?!i\b)/.test(t))) return add({do:"ask", q:text, say:"Look that up in your record"});
+    if(/^what now$/.test(t) || /\?$/.test(t) || /^(?:is|are|was|were)\s+.+\s+(?:done|finished|complete|completed|ticked off|off the list)$/.test(t) || (QWORD.test(t) && !/^do\s+(?!i\b)/.test(t) && !/^did\s+(?!i\b)/.test(t))) return add({do:"ask", q:text, say:"Look that up in your record"});
 
     // -- find, open --
     if((m=/^(?:find|search(?: for)?|look for|look up)\s+(.+)$/.exec(t))) return add({do:"find", q:orig(text.length-m[1].length), say:"Find "+q(orig(text.length-m[1].length))});
+    if((m=/^(?:open|go to|show)\s+(.+)$/.exec(t))){ var ss=rank(m[1].replace(/\s+session$/,""), Object.keys(ctx.sessions||{}), function(id){ return [ctx.sessions[id]]; });
+      if(ss.length && ss[0].s>=.95 && !/^#?\d+$/.test(m[1])) return add({do:"open", item:{link:ss[0].x, label:ctx.sessions[ss[0].x]}, say:"Open the Claude session "+ctx.sessions[ss[0].x]}); }
     if((m=/^(?:open|go to|show)\s+(.+)$/.exec(t))) return per(m[1].replace(/\s+session$/,""), function(L){ return L[0].link ? {do:"open", item:L[0], say:"Open the Claude session for "+nm(L[0])} : none(nm(L[0])+" has no Claude session yet."); });
 
     // -- done --
+    if(NOT && /\b(done|finish|finished|complete|completed|did|didn'?t|have|haven'?t)\b/.test(t)){ add(none("Nothing on the list changes. To keep it as a note, choose Add.")); add(addOf(text)); return out; }
     if(/^(done|finished|complete|completed|finish|all done|i'?m done|that'?s done|did it)$/.test(t)) return add(run.on ? {do:"doneNow", say:"Done: "+run.title} : none("Nothing is running. Try \u201cdone 3\u201d."));
-    if((m=/^(?:i(?:'?ve| have)?\s+)?(?:already\s+)?(?:just\s+)?(?:done|finished|finish|completed?|check(?:ed)? off|tick(?:ed)?(?: off)?|cross(?:ed)? off|mark(?:ed)?)\s+(?:with\s+)?(.+?)(?:\s+(?:as\s+)?done|\s+off)?$/.exec(t))) return per(m[1], mkDone);
+    if((m=/^(?:i(?:'?ve| have)?\s+)?(?:already\s+)?(?:just\s+)?(?:done|finished|completed|(?:finish|complete)(?=\s+#?\d{1,3}$)|check(?:ed)? off|tick(?:ed)?(?: off)?|cross(?:ed)? off|mark(?:ed)?)\s+(?:with\s+)?(.+?)(?:\s+(?:as\s+)?done|\s+off)?$/.exec(t))) return per(m[1], mkDone);
     if((m=/^(.+?)\s+(?:is\s+|are\s+)?(?:done|finished|complete)$/.exec(t)) && findItem(m[1],items).hits.length) return per(m[1], mkDone);
     if((m=/^(?:i\s+)?did\s+(.+)$/.exec(t)) && !duration(m[1]) && !range(m[1],now)){ var fd=findItem(m[1],items); if(fd.hits.length) return per(m[1], mkDone); }
 
+    if((m=/^(?:i\s+)?(?:just\s+|already\s+)*(paid|sent|bought|booked|cancell?ed|ordered|shipped|signed|submitted|fixed|mailed|emailed|called|answered|replied to|picked|decided)\s+(?:up\s+|off\s+)?(.+)$/.exec(t)) || (m=/^(.+?)\s+(?:is\s+|are\s+|got\s+)?(paid|sent|bought|booked|cancell?ed|ordered|shipped|signed|submitted|fixed|mailed|answered)$/.exec(t))){
+      var vb=PASTVERB[m[1]]||PASTVERB[m[2]], ob=PASTVERB[m[1]] ? m[2] : m[1], fv=findItem(vb+" "+ob, items);
+      if(fv.sure && fv.top>=.78 && hit(stem(vb), tokens(nm(fv.hits[0])+" "+fv.hits[0].name))===1){ add(mkDone([fv.hits[0]])); add(addOf(text)); return out; }
+    }
+
     // -- take off, move, due --
-    if((m=/^(?:drop|remove|delete|kill|take off)\s+(.+?)(?:\s+from (?:the|my) list)?$/.exec(t))) return per(m[1], mkDrop);
+    if(!/^drop\s+(?:off|by|in|into|over|everything)\b/.test(t) && (m=/^(?:drop|remove|delete|kill|take off)\s+(.+?)(?:\s+from (?:the|my) list)?$/.exec(t))) return per(m[1], mkDrop);
     if((m=/^(?:move|push|put|bump|send)?\s*(.+?)\s+(?:to|into|in)\s+(?:the\s+)?(need|should|next|later)$/.exec(t)) && !/^(add|new|todo|to-do|remind|remember|\+)/.test(t)){ var fm=findItem(m[1],items); if(fm.hits.length || fm.num!=null || /^#?\d[\d\s,&#]*$/.test(m[1])) return per(m[1], mkMove(m[2])); }
     if((m=/^(need|should|next|later)\s+(#?\d.*)$/.exec(t)) && !/^\d+\s*(?:am|pm|min|h)/.test(m[2])) return per(m[2], mkMove(m[1]));
     if((m=/^(#?\d{1,3}(?:\s*(?:,|and|&)\s*#?\d{1,3})*)\s+(need|should|next|later)$/.exec(t))) return per(m[1], mkMove(m[2]));
@@ -307,13 +337,18 @@
     }
 
     // -- time already spent --
-    var past=/^(?:log|logged|track|tracked|record|recorded|spent|i spent|was|i was|had|i had)\s+(?:(?:at|on|in)\s+)?(.+)$/.exec(t), did=/^(?:add|did|i did)\s+(.+)$/.exec(t), order=/^(?:start|started|begin|on|working|work|switch|todo|to-do|remind|remember|new|task)\b/.test(t);
+    var past=/^(?:log|logged|track|tracked|record|recorded|spent|i spent|was|i was|had|i had|worked|i worked)\s+(?:(?:at|on|in)\s+)?(.+)$/.exec(t), did=/^(?:add|did|i did)\s+(.+)$/.exec(t), order=/^(?:start|started|begin|on|working|work|switch|todo|to-do|remind|remember|new|task)\b/.test(t);
+    var later=inAWhile(text,now);
+    if(later){                                        // still to come: something to do then, never time already spent
+      var L1=tidy(later.rest.replace(/^(?:start|begin|remind me to|add|todo|to-do)\s+/i,"")); if(L1){ var A1=addOf(L1+" at "+hmOf(later.at)); if(A1.do==="add"){ A1.due=keyOf(new Date(later.at)); A1.say="Add "+q(A1.text)+" to "+BANDSAY[A1.band]+", due "+sayDay(A1.due,now); } add(A1); startOf(L1,true).forEach(add); return out; }
+    }
     if(!order && !/\bago\b/.test(t)){
       var body=(past||did) ? orig(text.length-(past||did)[1].length) : text, base=now, midnight=new Date(now); midnight.setHours(0,0,0,0);
       var y=/\byesterday\b/i.test(body); if(y){ body=body.replace(/\byesterday\b/i,"").replace(/\s+/g," ").trim(); base=midnight.getTime()-1; }
-      var rg=range(body, base, !!past);
+      var rg=range(body, base, !!past || y || (/\S\s+\d{1,2}\s*-\s*\d{1,2}$/.test(t) && !/\b(?:pages?|chapters?|items?|numbers?|steps?|sizes?|no\.?|weeks?|days?|lines?|rows?|kg|km)\s+\d{1,2}\s*-/.test(t)));
       if(rg && (past || y || rg.e>midnight.getTime()) && tidy(rg.rest)) { add(mkLog(rg.rest, rg.s, rg.e)); if(past || y) return out; }
-      else if(!y && !w0){
+      else if(y) return add(none("Yesterday from when to when? Like \u201c"+(tidy((duration(body)||{rest:body}).rest)||"gym").toLowerCase()+" yesterday 14-16\u201d."));
+      else if(!w0){
         var du=duration(body), forIt=/\bfor\s+(?:about\s+)?(?:\d|an?\b|half|one\b|two\b)/.test(fold(body));
         var lead=did && /^add\b/.test(t) ? /^(?:an?\s+)?(?:\d|half|hour|an? hour)/.test(fold(body)) : true;
         if(du && lead && tidy(du.rest.replace(/^(?:of|on|for)\s+/i,""))){
@@ -326,15 +361,16 @@
     }
 
     // -- add --
-    if((m=/^(?:\+\s*|(?:add|todo|to-do|task|new task|new|remember to|remember|remind me to|remind me|don'?t forget to|don'?t forget|i need to|need to|i have to|i should|i must|must|put)\b:?\s*)(.+)$/.exec(t))) return add(addOf(orig(text.length-m[1].length)));
+    if((m=/^(?:\+\s*|note:\s*|(?:add|todo|to-do|task|new task|new|remember to|remember|remind me to|remind me|don'?t forget to|don'?t forget|i need to|need to|i have to|i should|i must|must|put)\b:?\s*)(.+)$/.exec(t))) return add(addOf(orig(text.length-m[1].length)));
 
     // -- start --
     if((m=/^(?:start(?:ed|ing)?|begin|beginning|i'?m (?:on|doing|working on)|on|working on|work on|switch(?:ing)? to|back to|back on|resume|continue|doing|now)\s+(.+)$/.exec(t))) { startOf(orig(text.length-m[1].length)).forEach(add); return out; }
     if(/^#?\d{1,3}$/.test(t)) { startOf(t).forEach(add); return out; }
 
     // -- no order word: a date means it is for later, otherwise it is now --
-    if(w0 && w0.rest){ add(addOf(text)); startOf(w0.rest).forEach(add); return out; }
-    var fp=findItem(text, items), bare=startOf(text);
+    if(w0 && w0.rest){ add(addOf(text)); startOf(w0.rest,true).forEach(add); return out; }
+    if(ATIME.test(t) && !since(text,now,true)){ var A2=addOf(text); if(A2.do==="add" && !A2.due){ A2.due=keyOf(new Date(now)); A2.say="Add "+q(A2.text)+" to "+BANDSAY[A2.band]+", due today"; } add(A2); startOf(text,true).forEach(add); return out; }
+    var fp=findItem(text, items), bare=startOf(text,true);
     // one loose word ("email") means itself before it means a longer item that happens to contain it
     if(tokens(text).length===1 && fp.hits.length && fp.top<1.2 && fp.num==null) bare.unshift({do:"start", title:cap(text), at:null, target:null, say:"Start the clock on "+q(cap(text))});
     bare.forEach(add);
@@ -449,6 +485,14 @@
     if((m=/\b(?:so far )?this (morning|afternoon|evening)\b/.exec(t))) return P(m,today,today,"this "+m[1],m[1]);
     if((m=/\b(?:so far )?today\b/.exec(t))) return P(m,today,today,"today");
     if((m=/\b(?:the )?day before yesterday\b/.exec(t))) return P(m,addDays(today,-2),addDays(today,-2),"on "+sayDay(addDays(today,-2),now));
+    if((m=/\blast night\b/.exec(t))) return P(m,addDays(today,-1),addDays(today,-1),"last night","evening");
+    if((m=/\b(?:yesterday) (morning|afternoon|evening)\b/.exec(t))) return P(m,addDays(today,-1),addDays(today,-1),"yesterday "+m[1],m[1]);
+    if((m=/\b(an?|one|two|three|four|five|six|\d{1,3}) (day|week|month)s? ago\b/.exec(t))){
+      var g={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6}[m[1]]||+m[1];
+      if(m[2]==="day"){ var gk=addDays(today,-g); return P(m,gk,gk,"on "+sayDay(gk,now)); }
+      if(m[2]==="week"){ var gw=addDays(today,-dow-7*g); return P(m,gw,addDays(gw,6),"in the week of "+sayDay(gw,now)); }
+      var gm=new Date(Y,M-g,1,12); return P(m,keyOf(gm),keyOf(new Date(gm.getFullYear(),gm.getMonth()+1,0,12)),"in "+MONN[gm.getMonth()]); }
+    if((m=/\b(?:over |on |during )?(?:the |this |last |past )?weekend\b/.exec(t))){ var sat = dow>=5 && !/last/.test(m[0]) ? addDays(today,-(dow-5)) : addDays(today,-dow-2); return P(m,sat,addDays(sat,1),"on the weekend of "+sayDay(sat,now)); }
     if((m=/\byesterday\b/.exec(t))) return P(m,addDays(today,-1),addDays(today,-1),"yesterday");
     if((m=/\btomorrow\b/.exec(t))) return P(m,addDays(today,1),addDays(today,1),"tomorrow");
     if((m=/\b(?:so far )?this week\b/.exec(t))) return P(m,addDays(today,-dow),addDays(today,6-dow),"this week");
@@ -460,6 +504,7 @@
     if((m=/\b(?:in total|ever|all time|overall|so far)\b/.exec(t))) return P(m,"0000-01-01","9999-12-31","in all");
     var dm=new RegExp("\\b(?:on\\s+)?(?:last\\s+)?(?:\\d{4}-\\d\\d-\\d\\d|"+MRE+"\\s*\\d{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s*\\d{4})?|\\d{1,2}(?:st|nd|rd|th)?\\s+(?:of\\s+)?"+MRE+"\\b|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?|"+WRE+"|(?:on|last)\\s+"+WAB+"\\b)").exec(t);
     if(dm){ var k=one(dm[0]); if(k) return P(dm,k,k,(k===today||k===addDays(today,-1)?"":"on ")+sayDay(k,now)); }
+    if((m=/\b(?:on\s+)?the (\d{1,2})(?:st|nd|rd|th)\b/.exec(t))){ var nk=ymd(Y,M,+m[1]); if(!nk || nk>today){ var pm=new Date(Y,M-1,1,12); nk=ymd(pm.getFullYear(),pm.getMonth(),+m[1]); } if(nk) return P(m,nk,nk,"on "+sayDay(nk,now)); }
     if((m=new RegExp("\\b(?:in|during)\\s+"+MRE+"(?:\\s+(\\d{4}))?(?=\\s)").exec(t))){ var mi=MON.indexOf(m[1].slice(0,3)), y=m[2]?+m[2]:(mi>M?Y-1:Y); return P(m,ymd(y,mi,1),keyOf(new Date(y,mi+1,0,12)),"in "+MONN[mi]+(y!==Y?" "+y:"")); }
     return null;
   }
@@ -474,7 +519,9 @@
 
   function ask(text, ctx){
     var now=ctx.now, tz=ctx.tz, H=(ctx.hist||[]), t=fold(text).replace(/\?+\s*$/,"").trim(), p=period(t,now), today=keyOf(new Date(now));
-    var good=H.filter(believable), odd=H.length-good.length;
+    var good=H.filter(believable);
+    // a day or stretch it could not read: better no answer than today's figures under a question about another day
+    if(!p && /\b(ago|night|weekend|\d{1,2}(?:st|nd|rd|th)|before|after|between|last (?!time\b)\w+|previous|earlier|other day)\b/.test(t) && !/\b(?:did i last|last time|my last|the last)\b/.test(t)) return null;
     function A(head, rows, foot){ return {head:head, rows:rows||[], foot:foot||""}; }
     function span(L){ if(!L.length) return ""; var a=dayKeyAt(L[0].s,tz), b=dayKeyAt(L[L.length-1].s,tz), n=Object.keys(byDay(L,tz)).length;
       return "From "+plural(L.length,"entr").replace(/entr$/,"entry").replace(/entrs$/,"entries")+(n>1 ? " on "+n+" days, "+sayDay(a,now)+" to "+sayDay(b,now) : " on "+sayDay(a,now)).replace("on today","today").replace("on yesterday","yesterday")+"."; }
@@ -490,6 +537,14 @@
     }
 
     // the list and the plan
+    if(/^what (?:should|do|can|must) i (?:do|work on|start)(?: now| next| first| today)?$|^what now$/.test(t)){
+      var pk=pick(ctx).filter(function(x){ return x.score>-1500; }).slice(0,3);
+      return A(pk.length ? pk[0].title : "Nothing is lined up", pk.map(function(x,i){ return {k:i ? x.title : "Why", v:x.why, item:i&&x.item?x.item:null}; }), "From your schedule and your Should Do list.");
+    }
+    if(/\b(overdue|past due)\b|^what'?s late\b/.test(t)){
+      var LD=(ctx.items||[]).filter(function(i){ return i.due && i.due<today; });
+      return A(LD.length ? plural(LD.length,"thing")+" whose date has come" : "Nothing whose date has passed", LD.map(function(i){ return {k:i.n+" "+nm(i), v:sayDay(i.due,now), item:i}; }), "From your Should Do list; anything parked in Later is not shown here.");
+    }
     if(/\b(due|deadline)\b/.test(t)){
       var to=p?p.to:addDays(today,7), L=(ctx.items||[]).filter(function(i){ return i.due && i.due<=to; }).sort(function(a,b){ return a.due<b.due?-1:1; });
       return A(L.length ? plural(L.length,"thing")+" due "+(p?p.say:"in the next 7 days") : "Nothing due "+(p?p.say:"in the next 7 days"), L.map(function(i){ return {k:i.n+" "+nm(i), v:sayDay(i.due,now)}; }), "From your Should Do list; anything parked in Later is not shown here.");
@@ -498,6 +553,12 @@
       var day=p?p.from:today, B=(ctx.plan||[]).filter(function(b){ return keyOf(new Date(b.s))===day; });
       if(/\bnext\b/.test(t) && !p) B=B.filter(function(b){ return b.s>now; }).slice(0,3);
       return A(B.length ? (/\bnext\b/.test(t)&&!p ? "Next on your schedule" : "Your schedule "+(p?p.say:"today")) : "No schedule "+(/\bnext\b/.test(t)&&!p?"left today":(p?p.say:"today")+" yet"), B.map(function(b){ return {k:hmOf(b.s)+" "+b.title, v:"until "+hmOf(b.e)}; }), B.length ? "Written by your evening close." : "Your evening close writes it.");
+    }
+    var isd=/^(?:is|are|was|were)\s+(?:the\s+)?(.+?)\s+(?:done|finished|complete|completed|ticked off|off the list)$/.exec(t);
+    if(isd){
+      var open1=findItem(isd[1], ctx.items||[]);
+      if(open1.hits.length && open1.top>=.7) return A("Not yet: it is number "+(open1.hits[0].n||"?")+" on your list", [{k:nm(open1.hits[0]), v:BANDSAY[open1.hits[0].band]||"", item:open1.hits[0]}], "From your Should Do list.");
+      t="did i finish "+isd[1];
     }
     // finished things
     if(/\b(finish|finished|complete|completed|check(?:ed)? off|tick(?:ed)?(?: off)?|get done|got done)\b/.test(t)){
