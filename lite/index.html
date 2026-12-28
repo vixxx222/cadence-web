@@ -73,14 +73,9 @@
   h2 .src{letter-spacing:0;text-transform:none;font-weight:400;color:var(--faint);font-size:.8125rem;
           overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 
-  /* standalone header (inside Limitless the shell has its own bar) */
-  header{display:flex;align-items:center;gap:8px;padding:14px 0 4px}
   .mark{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.24em;font-size:.75rem;flex:1}
   .mark i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
-  header button{padding:0 12px;font-size:.875rem}
-  .embedded header{display:none}
   .embedded #versionOpt{display:none}
-  html:not(.embedded) #helpLink,html:not(.embedded) #gearLink{display:none}
   [inert]{pointer-events:none}
 
   /* ---- the now card: the only card on the screen ---- */
@@ -129,6 +124,54 @@
   .next .n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
   .next button{flex:0 0 auto}
 
+  /* ---- the first layer (2026-12-28): the task, one button, one line for what is next, one box.
+     Everything else carries .deep and appears only once "Then" is tapped. ---- */
+  html:not(.deep) .deepo{display:none !important}
+  html.deep .shallow{display:none !important}
+  html:not(.deep) .wrap{max-width:480px;padding-top:clamp(20px,17vh,190px);padding-bottom:40px}
+  html:not(.deep) .now{border:none;background:none;padding:0;margin-top:0;border-radius:0}
+  html:not(.deep) .now .title{font-size:1.75rem;margin-top:8px;letter-spacing:-.01em}
+  html:not(.deep) .now .eyebrow{letter-spacing:0;text-transform:none;font-size:.9375rem;font-weight:500;color:var(--muted)}
+  html:not(.deep) .now:not(.more) .extra{display:none}
+  html:not(.deep) .now .btns{margin-top:22px}
+  html:not(.deep) .now .btns button{min-height:50px;font-size:1.0625rem}
+  html:not(.deep) .now .btns button.primary{flex:1 1 100%}
+  html:not(.deep) .now.on #nowLbl.plainlbl{display:none}
+  .mins{background:none;border:none;padding:0;min-height:var(--tap);margin:-10px 0;color:var(--muted);font-size:.9375rem;font-weight:500;font-variant-numeric:tabular-nums}
+  .mins b{color:var(--accent);font-weight:600}
+  .mins:hover{color:var(--ink)}
+  .then{flex:1;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;background:none;border:none;border-radius:10px;padding:0;min-height:var(--tap)}
+  html:not(.deep) .next{border:none;padding:0;margin-top:14px;min-height:var(--tap)}
+  html:not(.deep) .next .n{-webkit-line-clamp:1;color:var(--muted);font-size:1rem}
+  html:not(.deep) .next .then:hover .n{color:var(--ink)}
+  .next .then{flex:1 1 0}
+  .then .tx{min-width:0}
+  html:not(.deep) .next .tx{flex:0 1 auto}
+  .next .chev{flex:0 0 auto;position:relative;top:-3px;color:var(--faint);transition:transform .15s}
+  html.deep .next .chev{transform:rotate(180deg);top:3px}
+  .box{margin-top:22px}
+  html.deep .box{margin-top:12px}
+  .box input{min-height:48px;border-color:var(--line2);background:var(--panel);padding:0 14px}
+  .box input:focus-visible{outline:none;border-color:var(--edge);box-shadow:0 0 0 1px var(--edge)}
+  .hints{margin-top:6px}
+  .hints button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:8px 14px;min-height:var(--tap)}
+  .hints button.sel{background:var(--panel2)}
+  .hints button.sel:hover,.hints button:hover{border-color:var(--line2)}
+  .hints .s{flex:1;min-width:0;overflow-wrap:anywhere}
+  .hints .h{flex:0 0 auto;font-size:.8125rem;color:var(--faint)}
+  .hints button.no{color:var(--muted);cursor:default}
+  .answer{margin-top:12px;padding:14px 16px 8px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
+  .answer .ah{display:flex;gap:10px;align-items:flex-start}
+  .answer .ah div{flex:1;min-width:0;font-size:1.125rem;font-weight:650;line-height:1.35;overflow-wrap:anywhere;padding-top:2px}
+  .answer .ah button{flex:0 0 auto;margin:-6px -8px 0 0;padding:0 10px}
+  .answer .ar{display:flex;gap:12px;width:100%;text-align:left;background:none;border:none;border-top:1px solid var(--line);border-radius:0;padding:9px 0;min-height:0;font-size:.9375rem}
+  .answer .ar span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+  .answer .ar span:last-child{flex:0 0 auto;color:var(--muted);font-variant-numeric:tabular-nums}
+  .answer button.ar:hover span:first-child{color:var(--accent)}
+  .answer .af{border-top:1px solid var(--line);padding:9px 0 6px;font-size:.8125rem;color:var(--faint)}
+  .answer .an{display:flex;gap:8px;padding-bottom:6px}
+  .answer .an button{padding:0 12px;font-size:.875rem}
+
   /* daily: the two or three things that happen every day, with a target */
   .daily{display:flex;gap:8px;flex-wrap:wrap}
   .chip{display:inline-flex;align-items:center;gap:8px;min-height:var(--tap);padding:0 14px;border-radius:999px;
@@ -166,7 +209,6 @@
   .row.nowrow > .main{box-shadow:inset 3px 0 0 var(--accent)}
   #planList .row > .main,#entryList .row > .main{padding-left:10px}
   #planList .tx .a{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}   /* plan titles are sentences: let them be read */
-  @media (max-width:359px){ .mark{letter-spacing:.08em} header button{padding:0 6px;white-space:nowrap} }
   .tag{font-size:.75rem;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 8px;flex:0 0 auto}
   .tag.plain{color:var(--muted);border-color:var(--line2)}
   .empty{padding:16px 2px;color:var(--muted);font-size:.9375rem}
@@ -255,27 +297,29 @@
 
   /* ---- wide window: the day runs down the right; nothing important scrolls away ---- */
   @media (min-width:900px) and (min-height:560px){
-    html,body{height:100%;overflow:hidden}
-    #app:not(.hidden){height:100%}
-    .wrap{max-width:1180px;height:100%;padding-bottom:0;display:grid;column-gap:36px;
+    html.deep,html.deep body{height:100%;overflow:hidden}
+    .deep #app:not(.hidden){height:100%}
+    .deep .wrap{max-width:1180px;height:100%;padding-bottom:0;display:grid;column-gap:36px;
           grid-template-columns:minmax(0,1.25fr) minmax(320px,.9fr);grid-template-rows:auto minmax(0,1fr)}
-    header{grid-column:1 / -1}
-    #colMain,#colDay{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4px 150px 2px}
+    .deep #colMain,.deep #colDay{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 4px 150px 2px}
     #colDay .todayhead{position:sticky;top:0;z-index:4;background:var(--bg);margin-top:0;padding:14px 0 8px}
     .now{margin-top:8px}
   }
   @media (min-width:900px) and (min-height:800px){               /* tall enough: the card stays put while the list scrolls */
-    #topZone{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:6px}
-    #colMain,#colDay{padding-bottom:28px}
+    .deep #topZone{position:sticky;top:0;z-index:5;background:var(--bg);padding-bottom:6px}
+    .deep #colMain,.deep #colDay{padding-bottom:28px}
     .dock{display:none !important}
   }
   /* installed on an iPhone the status bar text is white: keep something dark behind it in the light theme */
   :root[data-theme="light"] body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background:#0F1115;z-index:90}
-  /* inside Limitless on a small window the shell's corner button sits over the top of the card */
-  @media (max-width:759px), (max-height:519px){ .embedded .now{margin-top:54px} }
-  /* a small window shows the task at hand and what is next, nothing else, until you scroll */
-  @media (max-height:519px) and (max-width:899px){
-    #topZone{min-height:calc(100vh - 8px);min-height:calc(100dvh - 8px);display:flex;flex-direction:column;justify-content:center}
+  /* a small window: the same four things, closer together */
+  @media (max-height:519px){
+    html:not(.deep) .wrap{padding-top:14px;padding-bottom:12px}
+    html:not(.deep) .now .title{font-size:1.375rem;margin-top:4px;-webkit-line-clamp:2}
+    html:not(.deep) .now .btns{margin-top:12px}
+    html:not(.deep) .now .btns button{min-height:44px}
+    html:not(.deep) .next{margin-top:6px}
+    html:not(.deep) .box{margin-top:8px}
   }
   @media (prefers-reduced-motion:reduce){
     *{transition:none !important;animation:none !important;scroll-behavior:auto !important}
@@ -300,51 +344,47 @@
 </div>
 
 <div id="app" class="hidden"><div class="wrap">
-  <header>
-    <div class="mark"><i></i>CADENCE</div>
-    <button class="quiet" id="helpBtn" type="button">How this works</button>
-    <button class="quiet" id="gearBtn" type="button">Settings</button>
-  </header>
-
   <main id="colMain">
     <div id="topZone">
       <section class="now" id="nowCard" aria-label="What you are on">
         <div class="nhead">
           <span class="eyebrow" id="nowLbl"></span>
+          <button class="mins shallow hidden" id="nowMin" type="button" aria-expanded="false"></button>
           <span class="pill hidden" id="syncPill"></span>
         </div>
         <div class="title" id="nowTitle" tabindex="-1"></div>
-        <div class="detail hidden" id="nowDetail"></div>
-        <div class="timerow hidden" id="nowTime">
+        <div class="detail hidden extra" id="nowDetail"></div>
+        <div class="timerow hidden extra" id="nowTime">
           <span class="clk" id="nowClk" role="timer" aria-live="off"></span>
           <span class="sub" id="nowSub"></span>
         </div>
-        <div class="bar hidden" id="nowBar"><i></i></div>
+        <div class="bar hidden extra" id="nowBar"><i></i></div>
         <div class="ask hidden" id="nowAsk"></div>
         <div class="btns" id="nowBtns"></div>
       </section>
       <div class="undo hidden" id="undoBar"><span id="undoTxt"></span><button id="undoBtn" type="button">Undo</button></div>
-      <button class="todayline hidden" id="autoLine" type="button"></button>
       <div class="next hidden" id="nextRow"></div>
+      <form class="box" id="elseForm" autocomplete="off">
+        <label class="sr" for="plan">Type anything: a task to start or add, done 3, undo, or a question about your record</label>
+        <input type="text" id="plan" placeholder="Type anything" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-controls="hints">
+        <div class="hints hidden" id="hints" aria-live="polite"></div>
+      </form>
+      <section class="answer hidden" id="answer" aria-label="Answer" tabindex="-1"></section>
+      <button class="todayline hidden deepo" id="autoLine" type="button"></button>
     </div>
 
-    <section aria-label="Should Do">
+    <section class="deepo" id="listSec" aria-label="Should Do">
       <h2>Should Do <span class="src" id="listSrc">your one list</span></h2>
       <div class="rows" id="taskList"></div>
-      <form class="else" id="elseForm">
-        <label class="sr" for="plan">On something else</label>
-        <input type="text" id="plan" placeholder="Start something else now" autocomplete="off" enterkeyhint="go">
-        <button type="submit" id="goBtn">Start</button>
-      </form>
       <div class="recent" id="recentRow" aria-label="Start again"></div>
     </section>
-    <section id="dailySec" aria-label="Daily">
+    <section class="deepo" id="dailySec" aria-label="Daily">
       <h2>Daily</h2>
       <div class="daily" id="dailyRow"></div>
     </section>
   </main>
 
-  <aside id="colDay" aria-label="Today">
+  <aside id="colDay" class="deepo" aria-label="Today">
     <div class="todayhead">
       <h2>Today <span class="src" id="todayDate"></span></h2>
       <div class="seg" role="group" aria-label="Show">
@@ -366,8 +406,10 @@
       <div class="week" id="weekRow" role="img"></div>
     </div>
     <div class="foot">
-      <button class="link" id="helpLink" type="button">How this works</button>
+      <button class="link hidden" id="soundLink" type="button">Sound</button>
       <button class="link" id="gearLink" type="button">Settings</button>
+      <button class="link" id="helpLink" type="button">What you can type</button>
+      <button class="link" id="lessLink" type="button">Close</button>
       <span class="acct" id="acct"></span>
     </div>
   </aside>
@@ -416,7 +458,7 @@
         <button type="button" data-chime="0">Off</button><button type="button" data-chime="10">10 min</button><button type="button" data-chime="20">20 min</button><button type="button" data-chime="30">30 min</button>
       </div>
     </div>
-    <div class="opt"><span>Keyboard shortcuts<span class="hint">S start or stop · D done · N next · 1 to 9 a list item · / type</span></span>
+    <div class="opt"><span>Keyboard shortcuts<span class="hint">outside the box: S start or stop · D done · N next · 1 to 9 a list item · / type</span></span>
       <div class="seg big" role="group" aria-label="Keyboard shortcuts" id="keysSeg">
         <button type="button" data-keys="1">On</button><button type="button" data-keys="0">Off</button>
       </div>
@@ -426,6 +468,22 @@
       <div id="rtList"></div>
       <button type="button" id="rtAdd" style="margin-top:10px">Add one</button>
     </div>
+    <div class="opt" id="openOpt"><span>Start opens the Claude session<span class="hint">when the task has one; on this Mac only</span></span>
+      <div class="seg big" role="group" aria-label="Start opens the Claude session" id="openSeg">
+        <button type="button" data-open="1">On</button><button type="button" data-open="0">Off</button>
+      </div>
+    </div>
+    <div class="opt" id="macOpt"><span>Record what is in front on the Mac<span class="hint">app, window title and web address stay on the Mac; only time entries come here</span></span>
+      <div class="seg big" role="group" aria-label="Record what is in front on the Mac" id="macSeg">
+        <button type="button" data-mac="1">On</button><button type="button" data-mac="0">Off</button>
+      </div>
+    </div>
+    <div class="opt" id="nudgeOpt"><span>Quiet nudges on the Mac<span class="hint">at most three a day, when an important block starts; no sound</span></span>
+      <div class="seg big" role="group" aria-label="Quiet nudges on the Mac" id="nudgeSeg">
+        <button type="button" data-nudge="1">On</button><button type="button" data-nudge="0">Off</button>
+      </div>
+    </div>
+    <div class="opt hidden" id="shellOpt"><span>Focus sound<span class="hint">which sound, and whether it follows the clock</span></span><button type="button" id="shellSet">Open</button></div>
     <div class="opt" id="versionOpt"><span>Version<span class="hint">Classic is the old full Cadence</span></span>
       <button type="button" id="vFull">Open Classic</button>
     </div>
@@ -436,22 +494,23 @@
 
 <div class="sheet hidden" id="help" role="dialog" aria-modal="true" aria-labelledby="helpH">
   <div class="sbox">
-    <h3 id="helpH">How this works</h3>
+    <h3 id="helpH">What you can type</h3>
+    <div class="rows" id="helpEx"></div>
     <dl>
-      <dt>The card at the top</dt>
-      <dd>What you are on, if you told Cadence. Otherwise what your plan says is happening now, with a Start button. Tap a row in your list or plan to start the clock on it; under Record, tapping an entry corrects it. Whatever you tap, Undo appears right after. (Something stopped within 30 seconds of starting is treated as a slip and simply not recorded.)</dd>
-      <dt>The buttons</dt>
-      <dd>Done marks the list item done and stops the clock. Stop keeps the minutes. Discard stops and records nothing. The circle on a list row marks it done without starting anything. A Daily button starts a clock with a target; tap it again to stop. Time you clock on "Training", "Gym" or a "Morning routine: 10 min meditation, 20 min exercise" block counts too. The row goes away once every target is met and comes back the next day.</dd>
-      <dt>Today's plan</dt>
-      <dd>Your evening close in Command Center writes tomorrow's schedule and sends it here. Cadence does not make the plan and cannot change it. <span id="hPlan"></span></dd>
-      <dt>Should Do</dt>
-      <dd>Your one list, copied here from the Should Do file. Ticking the circle marks the item done on the list too, within 15 minutes. To add, move or drop an item, say so in any Claude session ("add ...", "later 4", "drop 4"). The field under the list only starts a clock; it adds nothing to the list. <span id="hList"></span></dd>
+      <dt>The screen</dt>
+      <dd>One task, with the reason it was picked. Start puts you on it: the clock runs, the sound follows, and on the Mac its Claude session opens if it has one. <b>Then</b> opens everything else: your list, today's plan and the record. Return in the empty box is the same as Start.</dd>
+      <dt>While you work</dt>
+      <dd>Done finishes it. Tap the minutes for Stop, Discard and the exact start time. Whatever you do, Undo appears right after. Something stopped within 30 seconds is treated as a slip and not recorded.</dd>
+      <dt>How it picks</dt>
+      <dd>What your schedule says is on now. Between blocks, the top of your Should Do list, weighed by due date, whether someone is waiting, and what fits before the next block. Type <b>skip</b> and it offers something else for two hours.</dd>
+      <dt>Your list</dt>
+      <dd>The same one as on your phone. What you add, move, date or tick here reaches the Should Do file within a minute or two while the Mac is awake. Its notes stay on the Mac. <span id="hList"></span></dd>
+      <dt>Your plan</dt>
+      <dd>Written by the evening close in Command Center. <span id="hPlan"></span></dd>
       <dt>What gets recorded without you</dt>
-      <dd>Your Claude sessions are logged every 15 minutes, named after the session. Record adds them up as one line, "Claude sessions"; tap it to see each one. They are marked "auto" and cannot be edited here, because the next sync rewrites them. Anything away from Claude (a call, the gym, a drive) is recorded only if you tap it or add it afterwards. <span id="hAuto"></span></dd>
+      <dd>Claude sessions, named after the session, and which app or site is in front on the Mac. Both are marked "auto", updated every 15 minutes, and give way to anything you clock yourself. Time away from the Mac is recorded only if you type it: "gym 7-8am". <span id="hAuto"></span></dd>
       <dt>Left something running?</dt>
-      <dd>After 3 hours the card asks whether you are still on it. After 12 hours it is closed at its likely end (when the next thing was recorded, or 2 hours in) and listed under Record as "closed for you", where you can correct it.</dd>
-      <dt>The record</dt>
-      <dd>Facts only: minutes and what they went to. No scores, no streaks, nothing to keep up.</dd>
+      <dd>After 3 hours it asks. After 12 it is closed at its likely end and listed under Record as "closed for you".</dd>
       <dt>Saving</dt>
       <dd><span id="hSync"></span></dd>
     </dl>
@@ -463,6 +522,7 @@
 <div id="live" class="sr" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+<script src="brain.js?v=10"></script>
 <script>
   var SUPABASE_URL = "https://snglqwfngmkhxtsvxuvp.supabase.co";
   var SUPABASE_KEY = "sb_publishable_HHHnwWx1BJ8l4uMbxt1XjQ_Mfwekcod";
@@ -527,7 +587,7 @@
   function ms(ts){ return ts ? Date.parse(ts) : NaN; }
 
   // ---------------- prefs (per device) ----------------
-  var DEF = {theme:"auto", sound:false, chime:0, keys:true, tab:"plan",       // no sound unless it is turned on
+  var DEF = {theme:"auto", sound:false, chime:0, keys:true, tab:"plan", open:true,       // no sound unless it is turned on
              routines:[{name:"Meditate", min:10},{name:"Exercise", min:20}]};
   var prefs = (function(){
     var o=JSON.parse(JSON.stringify(DEF));
@@ -536,6 +596,7 @@
       if(typeof p.sound==="boolean" && p.v===2) o.sound=p.sound;                // the old default of "on" is not carried over
       if(typeof p.chime==="number" && p.chime>=0 && p.v===2) o.chime=p.chime;   // the old default of 20 is not carried over
       if(typeof p.keys==="boolean") o.keys=p.keys;
+      if(typeof p.open==="boolean") o.open=p.open;
       if(p.tab==="plan"||p.tab==="record") o.tab=p.tab;
       if(Array.isArray(p.routines)) o.routines=p.routines.filter(function(r){ return r && typeof r.name==="string" && r.name.trim() && r.min>0; })
         .slice(0,4).map(function(r){ return {name:r.name.trim().slice(0,24), min:Math.min(600,Math.round(r.min))}; });
@@ -748,7 +809,7 @@
     SB.auth.onAuthStateChange(function(_e,s){ if(s) onLogin(s); else if(!OFFBOOT) showLogin(); });
   }
   function showLogin(){
-    UID=null; LOGGED=null; st=null; OPT=null; UNDO=null; READY=false;
+    UID=null; LOGGED=null; st=null; OPT=null; UNDO=null; READY=false; HIST=null; setDeep(false); clearBox();
     try{ ["entrySheet","settings","help"].forEach(function(x){ $(x).classList.add("hidden"); }); $("app").inert=false; $("dock").inert=false; }catch(e){}
     $("app").classList.add("hidden"); $("login").classList.remove("hidden");
     var cu=null; try{ cu=localStorage.getItem("cadlite_uid"); }catch(e){}
@@ -766,8 +827,8 @@
     PLAN_OK=!!(MIRROR.flags && MIRROR.flags.plan);
     st=MIRROR.st||{interval_min:20, block_index:0};
     READY=true;
-    rebuildFromMirror(false); render(); obBadge();
-    startTimers();
+    rebuildFromMirror(false); render(); obBadge(); focusBox();
+    startTimers(); readHist();
   }
   var LOGGED=null;
   async function onLogin(session){
@@ -780,8 +841,9 @@
     PLAN_OK=!!(MIRROR.flags && MIRROR.flags.plan);
     if(MIRROR.st){ st=MIRROR.st; render(); }                    // what this device last knew, at once; the network catches up
     await ensureState(); await probe(); await refresh(); READY=true; await refreshExt();
-    obBadge(); render();
+    obBadge(); render(); focusBox();
     startTimers();
+    setTimeout(function(){ loadHist(false); }, 2500);
     try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
   }
   function startTimers(){
@@ -856,21 +918,23 @@
     try{ dn=await SB.from("tasks").select("id,name,tag,completed_at").eq("status","done").gte("completed_at", lo)
         .order("completed_at",{ascending:false}).limit(60); }catch(e){}
     if(PLAN_OK){
-      try{ pb=await SB.from("plan_blocks").select("*").gte("end_at", lo).lt("start_at", new Date(dayStartMs(1)).toISOString()).order("start_at").limit(80); }catch(e){}
+      try{ pb=await SB.from("plan_blocks").select("*").gte("end_at", lo).lt("start_at", new Date(dayStartMs(2)).toISOString()).order("start_at").limit(120); }catch(e){}
     }
+    var mt=null; try{ mt=await SB.from("tasks").select("id,tag,name").like("tag","sdmeta|%").limit(10); }catch(e){}
     try{ wk=await SB.from("blocks").select("*").gte("planned_at", new Date(dayStartMs(-6)).toISOString()).eq("status","logged").order("planned_at").limit(1500); }catch(e){}
     if((!inAction && (busy || seq!==SEQ)) || offlineNow()){ render(); return; }   // a tap landed meanwhile: keep what the tap did, read again next round
     if(t && !t.error){ MIRROR.tasks=t.data||[]; MIRROR.ext_at=new Date().toISOString(); LIST_ERR=false; } else LIST_ERR=true;
     if(dn && !dn.error) MIRROR.done_today=dn.data||[];
     if(pb && !pb.error) MIRROR.plan_blocks=pb.data||[];
+    if(mt && !mt.error) readMeta(mt.data||[]);
     if(wk && !wk.error) MIRROR.week=wk.data||[];
     saveMirror(); render();
   }
 
   // ---------------- what the data says ----------------
   function blocksAll(){ return MIRROR.blocks||[]; }
-  // claude_sync.py wrote it: meta "work", no task, and its due_at equals its start (Classic's hand-tagged work blocks differ there)
-  function isAuto(b){ return b.meta==="work" && !b.task_id && (!b.due_at || ms(b.due_at)===ms(b.planned_at)); }
+  // the Mac wrote it: meta "work" (claude_sync.py) or "mac" (activity_sync.py), no task, and its due_at equals its start (Classic's hand-tagged work blocks differ there)
+  function isAuto(b){ return (b.meta==="work" || b.meta==="mac") && !b.task_id && (!b.due_at || ms(b.due_at)===ms(b.planned_at)); }
   function activeBlock(){
     if(!st||st.active_block_id==null) return null;
     return blocksAll().filter(function(b){ return b.id===st.active_block_id; })[0]||null;
@@ -919,18 +983,75 @@
   };
 
   // -- the Should Do list (rows mirrored by should_mirror.py) --
-  // "sd|" = on the list. "sdd|" = the list has recorded it done; an OPEN "sdd|" row is one you
-  // un-ticked here, shown again until the mirror puts it back on the list.
+  // "sd|" = on the list. "sdd|" = the list has recorded it done; an OPEN "sdd|" row is one you un-ticked
+  // here, shown again until the mirror puts it back on the list. "sdq|" = typed here, not on the list yet.
+  // "sdm|" = its band or date was changed here and the list has not taken that in yet.
+  var SDP={sd:1, sdd:1, sdq:1, sdm:1}, BANDN={need:0, should:1, next:2};
   function sd(t){
     var p=(t.tag||"").split("|");
-    if(p[0]!=="sd" && p[0]!=="sdd") return null;
+    if(!SDP[p[0]]) return null;
     return {prefix:p[0], band:p[1]||"", id:p[2]||"", due:p[3]||"", dot:p[4]||"", short:p.slice(5).join("|").trim()};
   }
+  function sdTag(m, over){ var x=Object.assign({}, m, over||{}); return [x.prefix, x.band, x.id, x.due||"", x.dot||"", x.short||""].join("|"); }
   function labelOf(t){ var m=sd(t); return (m && m.short) || t.name || ""; }
   var HIDE={};                           // rows ticked a moment ago, hidden while the write is on its way
   function listTasks(){
-    return (MIRROR.tasks||[]).filter(function(t){ return t.status==="open" && sd(t) && !HIDE[t.id]; })
-      .sort(function(a,b){ return (a.priority==null?999:a.priority)-(b.priority==null?999:b.priority) || a.id-b.id; });
+    var B=function(t){ var b=BANDN[sd(t).band]; return b==null ? 9 : b; };
+    return (MIRROR.tasks||[]).filter(function(t){ var m=t.status==="open" && !HIDE[t.id] && sd(t); return m && (BANDN[m.band]!=null || m.prefix==="sd" || m.prefix==="sdd"); })
+      .sort(function(a,b){ return B(a)-B(b) || (a.priority==null?999:a.priority)-(b.priority==null?999:b.priority) || a.id-b.id; });
+  }
+  // What the Mac adds about the list (should_mirror.py): which Claude session an item belongs to, what goes
+  // first, what is on hold, and when the clock moved to another time zone. Never the notes.
+  function readMeta(rows){
+    var M={links:{}, s:{}, first:{}, hold:{}, tz:null}, sw=MIRROR.sw||{nudge:true, mac:true};
+    rows.forEach(function(r){ var d=null; try{ d=JSON.parse(r.name||"null"); }catch(e){} if(!d) return;
+      if(r.tag==="sdmeta|list"){ M.links=d.links||{}; M.s=d.sessions||{}; (d.first||[]).forEach(function(x){ M.first[x]=1; }); (d.hold||[]).forEach(function(x){ M.hold[x]=1; }); M.tz=Array.isArray(d.tz)&&d.tz.length?d.tz:null; }
+      if(r.tag==="sdmeta|switches"){ sw={nudge:d.nudge!==false, mac:d.mac!==false, id:r.id}; }
+    });
+    MIRROR.meta=M; MIRROR.sw=sw;
+  }
+  function meta(){ return MIRROR.meta||{links:{}, s:{}, first:{}, hold:{}, tz:null}; }
+  function brainItem(t){ var m=sd(t), M=meta(); return {id:t.id, n:(m.prefix==="sd"||m.prefix==="sdd")?t.priority:null, band:m.band, due:m.due, label:labelOf(t), name:t.name||"", link:M.links[m.id]||null, first:!!M.first[m.id], hold:!!M.hold[m.id], task:t}; }
+
+  // -- the whole record, for questions and for "how long this usually takes" --
+  // Kept on this device and topped up; the last week always comes from the live rows.
+  var HIST=null, HISTING=null, HISTV=0;
+  function histKey(){ return "cadlite_hist_"+(UID||"anon"); }
+  function readHist(){ if(HIST) return; try{ var h=JSON.parse(localStorage.getItem(histKey())||"null"); if(h && h.v===1 && Array.isArray(h.b)){ HIST=h; HISTV++; } }catch(e){} }
+  function slim(b){ return [b.id, (b.planned||"").trim().slice(0,160), Math.round(ms(b.planned_at)/1000), Math.round((ms(b.logged_at)||ms(b.planned_at))/1000), b.interval_min||0, isAuto(b)?b.meta:"", b.meta==="added"?1:0]; }
+  function loadHist(force){
+    readHist();
+    if(HISTING) return HISTING;
+    if(!UID || offlineNow() || (!force && HIST && Date.now()-HIST.at<6*3600000)) return Promise.resolve();
+    var uid=UID;
+    HISTING=(async function(){
+      try{
+        var rows=[], from=0, id=0;
+        for(;;){ var q=await SB.from("blocks").select("id,planned,planned_at,logged_at,due_at,interval_min,meta,task_id,status").eq("status","logged").gt("id", id).order("id").limit(1000); if(q.error) return;
+          rows=rows.concat(q.data||[]); if((q.data||[]).length<1000 || ++from>40) break; id=q.data[q.data.length-1].id; }
+        var dn=await SB.from("tasks").select("id,name,tag,completed_at").eq("status","done").gte("completed_at","2020-01-01").order("completed_at",{ascending:false}).limit(1000);
+        if(uid!==UID) return;
+        HIST={v:1, at:Date.now(), b:rows.filter(function(b){ return b.planned && b.planned_at; }).map(slim),
+              d:((dn && dn.data)||(HIST&&HIST.d)||[]).map(function(t){ return Array.isArray(t) ? t : [t.id, t.name||"", (sd(t)||{}).short||"", Math.round(ms(t.completed_at)/1000)]; })};
+        HISTV++; try{ localStorage.setItem(histKey(), JSON.stringify(HIST)); }catch(e){}
+      }catch(e){} finally{ HISTING=null; }
+    })();
+    return HISTING;
+  }
+  var HCACHE={k:"", v:null};
+  function histAll(){                                // [{t,s,e,m,auto,added}], oldest first
+    var live=(MIRROR.week||[]).concat(blocksAll().filter(function(b){ return b.status==="logged"; })), k=HISTV+"|"+live.length+"|"+(MIRROR.ext_at||"")+"|"+SEQ;
+    if(HCACHE.k===k && HCACHE.v) return HCACHE.v;
+    var by={}, cut=dayStartMs(-6)/1000;
+    ((HIST&&HIST.b)||[]).forEach(function(r){ if(r[2]<cut) by[r[0]]=r; });
+    live.forEach(function(b){ if(b.planned && b.planned_at) by[b.id]=slim(b); });
+    var out=Object.keys(by).map(function(i){ var r=by[i]; return {t:r[1], s:r[2]*1000, e:r[3]*1000, m:r[4], auto:r[5]||null, added:!!r[6]}; }).sort(function(a,b){ return a.s-b.s; });
+    HCACHE={k:k, v:out}; return out;
+  }
+  function doneAll(){
+    var by={}; ((HIST&&HIST.d)||[]).forEach(function(r){ by[r[0]]={name:r[1], label:r[2], at:r[3]*1000}; });
+    (MIRROR.done_today||[]).forEach(function(t){ by[t.id]={name:t.name||"", label:labelOf(t), at:ms(t.completed_at)}; });
+    return Object.keys(by).map(function(k){ return by[k]; }).filter(function(d){ return d.at>0; });
   }
   function doneToday(){
     var lo=dayStartMs(0);
@@ -959,7 +1080,8 @@
   // only a block the schedule calls a break, or one that IS a meal ("Lunch
   // with Ryan"). "Personal" is private work, and "Christmas sale email" is work.
   function isBreak(b){ return b.kind==="break" || /^(breakfast|lunch|dinner|break|coffee|nap)\b/i.test(cleanTitle(b.title)); }
-  function planNow(now, P){ P=P||plan(); for(var i=0;i<P.length;i++){ if(now>=ms(P[i].start_at) && now<ms(P[i].end_at)) return P[i]; } return null; }
+  function planNow(now, P){                          // the most specific block: lunch inside a race day is lunch
+    var best=null; (P||plan()).forEach(function(b){ var a=ms(b.start_at), e=ms(b.end_at); if(now>=a && now<e && (!best || e-a<ms(best.end_at)-ms(best.start_at))) best=b; }); return best; }
   function onThisBlock(s, b){ return !!(s.on && b && (s.planId===b.id || norm(s.plan)===norm(cleanTitle(b.title)))); }
 
   // -- daily routines --
@@ -1009,26 +1131,44 @@
     return blocksAll().filter(function(b){ return b.status==="logged" && (ms(b.logged_at)||ms(b.planned_at))>lo; }); }
   function totalToday(s, now){ return loggedToday().reduce(function(a,b){ return a+minsToday(b,now); },0) + runningToday(s, now); }
 
+  // -- what to do now: BRAIN.pick ranks the schedule and the list; this only hands it what it needs --
+  function keep(key){ try{ return JSON.parse(localStorage.getItem(key)||"{}")||{}; }catch(e){ return {}; } }
+  function put(key, o){ try{ localStorage.setItem(key, JSON.stringify(o)); }catch(e){} }
+  var SKIP=keep("cadlite_skip"), FIN=keep("cadlite_fin"), TARGET=keep("cadlite_target");
+  function setKey(o, store, k, v){ if(v==null) delete o[k]; else o[k]=v; var ks=Object.keys(o); if(ks.length>60) ks.slice(0, ks.length-60).forEach(function(x){ delete o[x]; }); put(store, o); PCACHE.k=""; }
+  function brainPlan(P){ return P.map(function(b){ return {id:b.id, s:ms(b.start_at), e:ms(b.end_at), title:cleanTitle(b.title), brk:isBreak(b), block:b}; }); }
+  function brainCtx(now, P, L, s){
+    return {now:now, items:L.map(brainItem), plan:brainPlan(P), skip:SKIP, finished:FIN, sessions:meta().s, tz:meta().tz, hist:histAll(), done:doneAll(),
+            run:{on:!!(s&&s.on), title:s&&s.plan, taskId:s&&s.taskId}};
+  }
+  var PCACHE={k:"", v:null};
+  function picks(now, P, L){
+    var k=[Math.floor(now/20000), DAY, SEQ, HISTV, MIRROR.ext_at||"", L.length, P.length, L.map(function(t){ return t.id+(t.tag||"")+(t.priority||""); }).join()].join("|");
+    if(PCACHE.k===k) return PCACHE.v;
+    var v=BRAIN.pick(brainCtx(now, PLAN_OK?P:[], L, null)); PCACHE={k:k, v:v}; return v;
+  }
+  function specOf(p){                               // a pick as something startTap understands
+    if(!p) return null;
+    var why=p.why||""; if(p.est) why+=(why?" \u00b7 ":"")+"usually "+BRAIN.hmin(p.est.min);
+    return p.kind==="list" ? {kind:"list", title:p.title, task:p.item.task, taskId:p.item.id, detail:p.item.name, link:p.link, why:why, key:p.key}
+      : {kind:p.kind, title:p.title, block:p.block.block, planId:p.block.id, frog:p.block.block.kind==="frog", link:p.link, why:why, key:p.key};
+  }
   // what the card offers when you are not on anything
   function suggestion(now, P, L){
-    var b=PLAN_OK ? planNow(now, P) : null;
-    if(b) return isBreak(b) ? {kind:"break", title:cleanTitle(b.title), block:b}
-                            : {kind:"plan", title:cleanTitle(b.title), block:b, planId:b.id, frog:b.kind==="frog"};
-    if(L.length) return {kind:"list", title:labelOf(L[0]), task:L[0], taskId:L[0].id, detail:L[0].name};
-    return null;
+    var R=picks(now, P, L); if(R.length && R[0].score>-1500) return specOf(R[0]);
+    return R.length ? specOf(R[0]) : null;
   }
   function nextUp(s, now, P, L, sg){
-    var cur=planNow(now, P);
-    if(s.on && cur && !isBreak(cur) && !onThisBlock(s, cur))
-      return {lbl:"On your plan now", title:cleanTitle(cur.title), block:cur, planId:cur.id, frog:cur.kind==="frog"};
-    for(var i=0;i<P.length;i++){
-      var b=P[i]; if(ms(b.start_at)<=now) continue;
+    var R=picks(now, P, L), cur=PLAN_OK ? R.filter(function(p){ return p.kind==="plan"; })[0] : null;
+    if(s.on && cur && cur.block.s<=now && !onThisBlock(s, cur.block.block)) return Object.assign(specOf(cur), {lbl:"On your plan now"});
+    if(PLAN_OK) for(var i=0;i<P.length;i++){
+      var b=P[i]; if(ms(b.start_at)<=now || FIN[b.id] || (sg && sg.planId===b.id)) continue;
       var same = s.on && !s.taskId && norm(s.plan)===norm(cleanTitle(b.title));
-      return {lbl:"Next", at:b.start_at, title:cleanTitle(b.title), block:b, planId:b.id, frog:b.kind==="frog", brk:isBreak(b) || same};
+      return {lbl:"Next", at:b.start_at, title:cleanTitle(b.title), block:b, planId:b.id, frog:b.kind==="frog", brk:isBreak(b) || same, link:BRAIN.sessionFor(cleanTitle(b.title), meta().s)};
     }
     var skip = s.on ? s.taskId : (sg && sg.taskId);
-    var t=L.filter(function(x){ return x.id!==skip; })[0];
-    return t ? {lbl:"Next on your list", title:labelOf(t), task:t, taskId:t.id} : null;
+    var t=R.filter(function(p){ return p.kind==="list" && p.item.id!==skip; })[0];
+    return t ? Object.assign(specOf(t), {lbl:"Next on your list"}) : null;
   }
   function guessEnd(s, now){
     if(s.timer && s.endMs) return Math.min(now, s.endMs);
@@ -1089,12 +1229,13 @@
     drawDock(s, now);
     var pad2 = pinned() ? ($("topZone").offsetHeight+10)+"px" : "";
     if($("colMain").style.scrollPaddingTop!==pad2) $("colMain").style.scrollPaddingTop=pad2;
+    if(ui()) $("soundLink").classList.remove("hidden");
     var title = s.on ? (clockUp(s.elapsedSec)+" · "+s.plan) : "Cadence";
     if(document.title!==title) document.title=title;
   }
 
   function targetOf(s, now, P){
-    var r=routineOf(s.plan);
+    var r=routineOf(s.plan), tm=s.blockId!=null && TARGET[s.blockId]; if(!r && tm) r={min:tm};
     if(r) return {kind:"routine", startMs:s.startMs, endMs:s.startMs+r.min*60000, min:r.min};
     var cur=planNow(now, P);
     if(cur && onThisBlock(s, cur)) return {kind:"plan", startMs:ms(cur.start_at), endMs:ms(cur.end_at)};
@@ -1128,32 +1269,37 @@
         var stx=el("span"); stx.id="nowSubTxt"; sb.appendChild(stx);
         var a=$("nowAsk"); a.textContent=""; a.classList.toggle("hidden", !ask);
         if(ask) buildAsk(a, s, now);
-        if(m) box.appendChild(btn("primary", "Done ✓", function(){ doneTask(task); }, "Done: "+s.plan, "done:"+task.id));
-        box.appendChild(btn(m ? "" : "primary", "Stop", function(){ stopTap(); }, "Stop: "+s.plan, "stop:"+s.blockId+s.plan));
-        box.appendChild(btn("quiet", "Discard", function(){ discardTap(); }, "Discard: stop and record nothing", "discard:"+s.blockId+s.plan));
+        box.appendChild(btn("primary", "Done ✓", doneNow, "Done: "+s.plan, "done:"+(m ? task.id : s.blockId+s.plan)));
+        box.appendChild(btn("extra", "Stop", function(){ stopTap(); }, "Stop, not finished: "+s.plan, "stop:"+s.blockId+s.plan));
+        box.appendChild(btn("quiet extra", "Discard", function(){ discardTap(); }, "Discard: stop and record nothing", "discard:"+s.blockId+s.plan));
       });
+      var mn=Math.floor(s.elapsedSec/60), mt=mn<1 ? "Just started" : BRAIN.hmin(mn), more=card.classList.contains("more");
+      var ms1 = s.stale||s.long ? "since "+hm(s.startMs) : mt+(tg && tg.kind==="routine" ? " of "+BRAIN.hmin(tg.min) : tg && tg.kind==="plan" ? " \u00b7 until "+hm(tg.endMs) : "");
+      if(SIG.mins!==ms1+more){ SIG.mins=ms1+more; var mb=$("nowMin"); mb.textContent=""; mb.appendChild(el("b",null,ms1)); mb.setAttribute("aria-expanded", more?"true":"false"); mb.setAttribute("aria-label", "On it, "+ms1+". "+(more?"Hide":"Show")+" Stop, Discard and the start time"); }
+      $("nowMin").classList.remove("hidden");
+      $("nowLbl").classList.toggle("plainlbl", !s.stale && !s.paused);
       $("nowClk").textContent = clockUp(s.elapsedSec);
       var stx2=$("nowSubTxt"), want = sub ? " · "+sub : "";
       if(stx2 && stx2.textContent!==want) stx2.textContent=want;
     } else {
       var k = sg ? sg.kind : "none", left = (sg && sg.block) ? Math.max(0, Math.ceil((ms(sg.block.end_at)-now)/60000)) : 0;
-      sig=["off", k, sg?sg.title:"", sg&&sg.block?sg.block.id:"", sg&&sg.task?sg.task.id:"", left, s.pending?"p":""].join("|");
+      sig=["off", k, sg?sg.title:"", sg?sg.why:"", sg&&sg.block?sg.block.id:"", sg&&sg.task?sg.task.id:"", left, s.pending?"p":""].join("|");
+      $("nowMin").classList.add("hidden"); card.classList.remove("more"); $("nowLbl").classList.remove("plainlbl"); SIG.mins=null;
       paint("nowBtns", sig, function(box){
         $("nowTime").classList.add("hidden"); $("nowAsk").classList.add("hidden"); $("nowAsk").textContent="";
-        var det=$("nowDetail"), lbl=$("nowLbl");
+        var det=$("nowDetail"), lbl=$("nowLbl"); det.classList.toggle("extra", !!sg);
         if(!sg){
-          lbl.textContent="Nothing lined up";
-          $("nowTitle").textContent="Nothing running";
+          lbl.textContent="Now";
+          $("nowTitle").textContent="Nothing lined up";
           det.textContent="Your plan and your Should Do list show up here when they sync. You can type what you're on below."; det.classList.remove("hidden");
           return;
         }
         $("nowTitle").textContent=(sg.frog?"🐸 ":"")+sg.title;
         if(sg.block){
-          var rng=hm(sg.block.start_at)+"\u2060–\u2060"+hm(sg.block.end_at);
-          lbl.textContent = sg.kind==="break" ? ("Break · "+rng) : ("Now on your plan · "+rng);
-          det.textContent = left+" min left in this block"; det.classList.remove("hidden");
+          lbl.textContent = (sg.kind==="break" ? "Break \u00b7 " : "Now \u00b7 ")+sg.why;
+          det.textContent = ms(sg.block.start_at)>now ? "" : left+" min left in this block"; det.classList.remove("hidden");
         } else {
-          lbl.textContent="Top of your list";
+          lbl.textContent="Now \u00b7 "+sg.why;
           det.textContent = sg.detail||""; det.classList.toggle("hidden", !sg.detail || norm(sg.detail)===norm(sg.title));
         }
         if(sg.kind!=="break") box.appendChild(btn("primary", "Start", function(){ startTap(sg); }, "Start: "+sg.title, "start:"+(sg.block ? "p"+sg.block.id : sg.task ? "t"+sg.task.id : "")));
@@ -1184,8 +1330,9 @@
     a.appendChild(row);
   }
   function drawUndo(){
-    var u=(UNDO && PENDING===0) ? UNDO : null, bar=$("undoBar");   // never offered while something newer is still saving
-    var float = !!u && !heroSeen && !pinned(), sig=(u?u.text:"")+"|"+(float?"f":"")+(float && status().on ? "d" : "");
+    var u=(UNDO && PENDING===0) ? UNDO : null, bar=$("undoBar");
+    if(u && !DEEP && Date.now()-u.at>20000 && !bar.contains(document.activeElement)) u=null;   // on the first layer it steps aside after 20 seconds; "undo" still works   // never offered while something newer is still saving
+    var float = !!u && DEEP && !heroSeen && !pinned(), sig=(u?u.text:"")+"|"+(float?"f":"")+(float && status().on ? "d" : "");
     if(SIG.undo===sig) return;
     SIG.undo=sig;
     if(!u) leaving(bar);
@@ -1198,6 +1345,7 @@
     if(table!=="blocks") return;
     if(LINKS[tid]!=null){ LINKS[real]=LINKS[tid]; delete LINKS[tid]; try{ localStorage.setItem("cadlite_links", JSON.stringify(LINKS)); }catch(e){} }
     if(KEEP[tid]){ KEEP[real]=1; delete KEEP[tid]; }
+    if(TARGET[tid]!=null){ setKey(TARGET,"cadlite_target",real,TARGET[tid]); setKey(TARGET,"cadlite_target",tid,null); }
     ["r"+tid].forEach(function(k){ if(FIRED[k]){ FIRED["r"+real]=1; } });
   }
   // One line of fact under the card: minutes today, things done, the last thing recorded.
@@ -1215,19 +1363,25 @@
     });
   }
   function openRecord(){
-    prefs.tab="record"; savePrefs(); render();
+    setDeep(true); prefs.tab="record"; savePrefs(); render();
     try{ $("tabRecord").scrollIntoView({block:"start", behavior:"auto"}); $("tabRecord").focus({preventScroll:true}); }catch(e){}
   }
   function drawNext(n){
-    var sig = n ? [n.lbl, n.at||"", n.title, n.brk?"b":"", n.block?n.block.id:"", n.task?n.task.id:""].join("|") : "";
-    if(SIG.next!==sig && !held()) $("nextRow").classList.toggle("hidden", !n);
+    var deep=DEEP, sig = [n ? [n.lbl, n.at||"", n.title, n.brk?"b":"", n.block?n.block.id:"", n.task?n.task.id:""].join("|") : "", deep?"d":""].join("#");
+    if(SIG.next!==sig && !held()) $("nextRow").classList.remove("hidden");
     paint("nextRow", sig, function(box){
-      if(!n) return;
+      var b=el("button","then"); b.type="button"; b.setAttribute("data-k","then"); b.setAttribute("aria-expanded", deep?"true":"false");
       var tx=el("span","tx");
-      tx.appendChild(el("span","eyebrow", n.lbl+(n.at ? " · "+hm(n.at) : "")));
-      var nn=el("span","n",(n.frog?"🐸 ":"")+n.title); nn.title=n.title; tx.appendChild(nn);
-      box.appendChild(tx);
-      if(!n.brk) box.appendChild(btn("", "Start", function(){ startTap(n); }, "Start now: "+n.title, "next:"+(n.block ? "p"+n.block.id : n.task ? "t"+n.task.id : "")));
+      if(n){
+        tx.appendChild(el("span","eyebrow deepo", n.lbl+(n.at ? " · "+hm(n.at) : "")));
+        var nn=el("span","n"); nn.appendChild(el("span","shallow","Then: ")); if(n.at) nn.appendChild(el("span","shallow num", hm(n.at)+" "));
+        nn.appendChild(document.createTextNode((deep&&n.frog?"🐸 ":"")+n.title)); nn.title=n.title; tx.appendChild(nn);
+      } else tx.appendChild(el("span","n","Your list and today"));
+      tx.appendChild(pre(deep ? ". Close the list" : ". Open your list and today"));
+      b.appendChild(tx); var c=el("span","chev","⌄"); c.setAttribute("aria-hidden","true"); b.appendChild(c);
+      b.addEventListener("click", function(){ setDeep(!DEEP); });
+      box.appendChild(b);
+      if(n && !n.brk) box.appendChild(btn("deepo", "Start", function(){ startTap(n); }, "Start now: "+n.title, "next:"+(n.block ? "p"+n.block.id : n.task ? "t"+n.task.id : "")));
     });
   }
   function routineMin(r, s, now){
@@ -1281,11 +1435,11 @@
         main.appendChild(pre(on ? "On it: " : "Start: "));
         main.appendChild(el("span","k", t.priority!=null ? String(t.priority) : "·"));   // the same number the list and the phone use
         var tx=el("span","tx"); tx.appendChild(el("span","a", (m.dot?m.dot+" ":"")+label));
-        var bits=[]; if(on) bits.push("on it"); var d=dueTxt(m.due); if(d) bits.push(d);
+        var bits=[]; if(on) bits.push("on it"); if(m.prefix==="sdq") bits.push("just added"); var d=dueTxt(m.due); if(d) bits.push(d);
         var mins=Math.floor(mt[t.id]||0); if(mins>=1) bits.push(hmin(mins)+" today");
         if(bits.length) tx.appendChild(el("span","b", bits.join(" · ")));
         main.appendChild(tx);
-        main.addEventListener("click", function(){ if(!on) startTap({title:label, task:t, taskId:t.id}); });
+        main.addEventListener("click", function(){ if(!on) startTap({title:label, task:t, taskId:t.id, link:meta().links[m.id]}); });
         row.appendChild(main);
         var c=el("button","side"); c.type="button"; c.setAttribute("aria-label", "Mark done: "+label); c.title="Mark done"; c.setAttribute("data-k", "tick:"+t.id);
         c.appendChild(el("span","ring","✓"));
@@ -1322,7 +1476,7 @@
     loggedToday().slice().sort(function(a,b){ return ms(a.planned_at)-ms(b.planned_at); }).forEach(function(b){
       var s=ms(b.planned_at), e=ms(b.logged_at)||s, last=out[out.length-1];
       if(last && last.auto && isAuto(b) && last.title===(b.planned||"").trim() && s-last.e<=90000){ last.e=e; last.min+=b.interval_min||0; return; }
-      out.push({id:b.id, s:s, e:e, title:(b.planned||"").trim(), min:b.interval_min||0, auto:isAuto(b), left:(b.notes||"").indexOf("left running")===0, row:b});
+      out.push({id:b.id, s:s, e:e, title:(b.planned||"").trim(), min:b.interval_min||0, auto:isAuto(b), mac:b.meta==="mac", left:(b.notes||"").indexOf("left running")===0, row:b});
     });
     return out.reverse();
   }
@@ -1333,18 +1487,19 @@
       .map(function(b){ var s=ms(b.planned_at); return {id:b.id, s:s, e:ms(b.logged_at)||s, title:(b.planned||"").trim(), min:b.interval_min||0, auto:false, left:true, row:b}; })
       .sort(function(a,b){ return b.s-a.s; }).slice(0,8);
   }
-  var CLAUDE="Claude sessions", AUTO_OPEN=false;
+  var CLAUDE="Claude sessions", ONMAC="On this Mac", AUTO_OPEN={};
   function minsOfEntry(e){ return e.s>=dayStartMs(0) ? e.min : Math.max(0,(e.e-dayStartMs(0))/60000); }
   // the Claude sync writes nearly every block, so it gets one line; a tap opens the sessions behind it
-  function autoRow(A){
+  function autoRow(A, title){
     var names={}, min=0; A.forEach(function(e){ names[e.title]=1; min+=minsOfEntry(e); });
-    var n=Object.keys(names).length, row=el("div","row"), main=el("button","main"); main.type="button"; main.setAttribute("data-k","auto");
-    main.setAttribute("aria-expanded", AUTO_OPEN?"true":"false");
+    var n=Object.keys(names).length, open=!!AUTO_OPEN[title], what=title===CLAUDE ? (n===1?" session":" sessions") : (n===1?" app or site":" apps and sites");
+    var row=el("div","row"), main=el("button","main"); main.type="button"; main.setAttribute("data-k","auto:"+title);
+    main.setAttribute("aria-expanded", open?"true":"false");
     main.appendChild(el("span","k",hm(A[A.length-1].s)));
-    var tx=el("span","tx"); tx.appendChild(el("span","a",CLAUDE));
-    tx.appendChild(el("span","b", n+(n===1?" session":" sessions")+" · "+(AUTO_OPEN?"tap to hide":"tap to see")+(n===1?" it":" them")));
+    var tx=el("span","tx"); tx.appendChild(el("span","a",title));
+    tx.appendChild(el("span","b", n+what+" · "+(open?"tap to hide":"tap to see")+(n===1?" it":" them")));
     main.appendChild(tx); main.appendChild(el("span","tag plain","auto")); main.appendChild(el("span","m",hmin(min)));
-    main.addEventListener("click", function(){ AUTO_OPEN=!AUTO_OPEN; render(); });
+    main.addEventListener("click", function(){ AUTO_OPEN[title]=!open; render(); });
     main.style.width="100%";
     row.appendChild(main); return row;
   }
@@ -1358,7 +1513,7 @@
     if(e.auto) main.appendChild(el("span","tag plain","auto"));
     main.appendChild(el("span","m",hmin(e.min)));
     main.addEventListener("click", function(){
-      if(e.auto) toast("Written by the Claude sync, which rewrites it every 15 minutes, so it cannot be changed here.", 5000);
+      if(e.auto) toast("Recorded by the Mac, which rewrites it every 15 minutes, so it cannot be changed here.", 5000);
       else openEntry("edit", e.row);
     });
     main.style.width="100%";
@@ -1403,7 +1558,7 @@
         tx.appendChild(el("span","b", sub));
         main.appendChild(tx);
         if(r.st==="now") main.appendChild(el("span","tag", r.on ? "on it" : "now"));
-        if(!brk) main.addEventListener("click", function(){ if(!r.on) startTap({title:title, block:b, planId:b.id}); });
+        if(!brk) main.addEventListener("click", function(){ if(!r.on) startTap({title:title, block:b, planId:b.id, link:BRAIN.sessionFor(title, meta().s)}); });
         main.style.width="100%";
         row.appendChild(main);
         box.appendChild(row);
@@ -1417,13 +1572,13 @@
   function drawRecord(s, now){
     var total=totalToday(s, now), D=doneToday(), E=entries();
     var by={};
-    E.forEach(function(e){ var k=e.auto ? CLAUDE : e.title; by[k]=(by[k]||0)+minsOfEntry(e); });
+    E.forEach(function(e){ var k=e.auto && !e.mac ? CLAUDE : e.title; by[k]=(by[k]||0)+minsOfEntry(e); });
     if(s.on) by[s.plan]=(by[s.plan]||0)+runningToday(s, now);
     var names=Object.keys(by).filter(function(k){ return by[k]>=1; }).sort(function(a,b){ return by[b]-by[a]; });
     var sig=[Math.floor(total), D.map(function(t){ return t.id; }).join(","), names.map(function(k){ return k+":"+Math.floor(by[k]); }).join(",")].join("|");
     paint("wentList", sig, function(box){
       var f=$("recFact"); f.textContent="";
-      if(total<1 && !D.length){ f.textContent="Nothing recorded yet today. Claude sessions log themselves; anything else lands here when you tap it."; }
+      if(total<1 && !D.length){ f.textContent="Nothing recorded yet today. The Mac fills this in as you work."; }
       else{ f.appendChild(el("b",null,hmin(total))); f.appendChild(document.createTextNode(" recorded today"));
         if(D.length){ f.appendChild(document.createTextNode(" · ")); f.appendChild(el("b",null,String(D.length))); f.appendChild(document.createTextNode(" done")); } }
       var max=names.length ? by[names[0]] : 1;
@@ -1449,7 +1604,7 @@
         box.appendChild(rows);
       }
     });
-    var esig=E.concat(closedForYou()).map(function(e){ return [e.id, e.s, e.e, e.title, e.min, e.auto?"a":"", e.left?"n":""].join("~"); }).join("|")+"#"+(AUTO_OPEN?"o":"")+(s.on?s.plan+hm(s.startMs)+Math.floor(s.elapsedSec/60):"");
+    var esig=E.concat(closedForYou()).map(function(e){ return [e.id, e.s, e.e, e.title, e.min, e.auto?"a":"", e.left?"n":""].join("~"); }).join("|")+"#"+Object.keys(AUTO_OPEN).filter(function(k){ return AUTO_OPEN[k]; }).join()+(s.on?s.plan+hm(s.startMs)+Math.floor(s.elapsedSec/60):"");
     paint("entryList", esig, function(box){
       if(s.on){
         var r0=el("div","row on"), m0=el("div","main");
@@ -1460,9 +1615,11 @@
       }
       if(!E.length && !s.on){ box.appendChild(el("div","empty","No entries yet.")); return; }
       E.forEach(function(e){ if(!e.auto) box.appendChild(entryRow(e, false)); });
-      var A=E.filter(function(e){ return e.auto; });
-      if(A.length) box.appendChild(autoRow(A));
-      if(AUTO_OPEN) A.forEach(function(e){ box.appendChild(entryRow(e, false)); });
+      [[CLAUDE,false],[ONMAC,true]].forEach(function(g){
+        var A=E.filter(function(e){ return e.auto && !!e.mac===g[1]; }); if(!A.length) return;
+        box.appendChild(autoRow(A, g[0]));
+        if(AUTO_OPEN[g[0]]) A.forEach(function(e){ box.appendChild(entryRow(e, false)); });
+      });
       var C=closedForYou();
       if(C.length){
         box.appendChild(el("div","grp","Closed for you on earlier days"));
@@ -1491,7 +1648,7 @@
   }
   var heroSeen=true;
   function drawDock(s, now){
-    var show = s.on && !heroSeen && !pinned();
+    var show = s.on && DEEP && !heroSeen && !pinned();
     var d=$("dock");
     if(!show) leaving(d);
     if(d.classList.contains("hidden")===show) d.classList.toggle("hidden", !show);
@@ -1627,16 +1784,26 @@
     ok(await dbUpd("state", ST_CLEAR, {user_id:UID}));
     return r;
   }
-  function setUndo(u){ UNDO=u; if(u) say(u.text); }
+  function setUndo(u){ UNDO=u; if(u){ u.at=Date.now(); say(u.text); } }
   function say(t){ var l=$("live"); if(l){ l.textContent=""; setTimeout(function(){ l.textContent=t; }, 60); } }   // for screen readers
   function elsewhere(){ toast("That changed on another device, so nothing was done here.", 5000); }
   function startTap(spec){
     unlockAudio();
     var at=new Date(), title=(spec.title||"").trim(); if(!title) return;
+    if(spec.link) openSession(spec.link);             // inside the tap itself: a browser only follows such a link from a gesture
     var taskId = spec.taskId!=null ? spec.taskId : (spec.task ? spec.task.id : null);
     var s0=status();                                 // already on exactly this: say so, and leave the Undo that is showing alone
     if(s0.on && !s0.stale && !s0.pending && ((taskId!=null && s0.taskId===taskId) || (taskId==null && !s0.taskId && norm(s0.plan)===norm(title)))){
       toast("Already on "+title+"."); return; }
+    var trims=[];
+    if(spec.at && spec.at<at.getTime()-60000){       // "since 14:10": what was going on then gives way, and is never counted twice
+      if(s0.on && !s0.stale && s0.startMs>=spec.at-30000){ toast(s0.plan+" was started after that. Stop it first.", 5000); return; }
+      var hand=blocksAll().filter(function(b){ return b.status==="logged" && !isAuto(b) && ms(b.logged_at)>spec.at; });
+      var inside=hand.filter(function(b){ return ms(b.planned_at)>=spec.at-30000; })[0];
+      if(inside){ toast("\u201c"+inside.planned+"\u201d started at "+hm(inside.planned_at)+", after that. Pick a later time.", 5000); return; }
+      trims=hand.map(function(b){ return {id:b.id, planned_at:b.planned_at, logged_at:b.logged_at, interval_min:b.interval_min}; });
+      at=new Date(spec.at);
+    }
     var pb = spec.planId!=null ? (MIRROR.plan_blocks||[]).filter(function(b){ return b.id===spec.planId; })[0] : null;
     var prevStarted = pb ? (pb.started_at||null) : null;
     OPT={on:true, plan:title, startMs:at.getTime(), taskId:taskId, planId:spec.planId||null};
@@ -1644,11 +1811,14 @@
     act(async function(){
       var snap=snapshot();
       if(snap.on && !snap.s.stale && ((taskId!=null && snap.s.taskId===taskId) || (taskId==null && !snap.s.taskId && norm(snap.s.plan)===norm(title)))) return;   // already on it
+      for(var i=0;i<trims.length;i++) ok(await dbUpd("blocks", {logged_at:at.toISOString(), interval_min:Math.max(1, Math.round((at.getTime()-ms(trims[i].planned_at))/60000))}, {id:trims[i].id}));
       var res=await startOn({title:title, taskId:taskId, planId:spec.planId}, at, snap);
+      if(spec.target) setKey(TARGET, "cadlite_target", res.blockId, spec.target);
       var kept = snap.on && !res.prev.discarded && !res.prev.none;
       var lead = res.prev.left ? (snap.s.plan+" was left running: "+hmin(res.prev.mins)+" recorded. ") : "";
-      setUndo({text:lead+(kept ? "Switched to " : "Started ")+title, expect:res.blockId, run:async function(){
+      setUndo({text:lead+(kept ? "Switched to " : "Started ")+title+(spec.at && at.getTime()===spec.at ? " from "+hm(at) : ""), expect:res.blockId, run:async function(){
         ok(await dbDel("blocks", {id:res.blockId}));
+        for(var j=0;j<trims.length;j++) ok(await dbUpd("blocks", {logged_at:trims[j].logged_at, interval_min:trims[j].interval_min}, {id:trims[j].id}));
         if(spec.planId!=null && PLAN_OK && spec.planId>0){ try{ await dbUpd("plan_blocks", {started_at:prevStarted}, {id:spec.planId}); }catch(e){} }
         if(snap.on && snap.block && !res.prev.none){
           if(res.prev.discarded) await reinsert(snap, res.sid); else await reopen(snap);
@@ -1659,8 +1829,17 @@
       }});
     });
   }
-  function stopTap(when){
+  // Done on something that is not a list item: stop, and do not offer that schedule block again today
+  function doneNow(){
+    var s0=status(); if(!s0.on) return;
+    var t=s0.taskId ? taskById(s0.taskId) : null;
+    if(t && sd(t)) return doneTask(t);
+    stopTap(null, s0.planId!=null ? s0.planId : ((planOf(s0)||{}).id));
+  }
+  function planOf(s){ return plan().filter(function(b){ return onThisBlock(s, b); })[0]||null; }
+  function stopTap(when, finished){
     var at=when||new Date(), s0=status(); if(!s0.on) return;
+    var done=arguments.length>1;
     var seen=s0.blockId;                              // what the screen showed when you tapped
     OPT={on:false}; render();
     act(async function(){
@@ -1668,11 +1847,12 @@
       if(seen!=null && rid(st.active_block_id)!==rid(seen)){ elsewhere(); return; }
       if(at.getTime()<=snap.s.startMs) at=new Date();
       var r=await stopNow(at, snap, !!when);
+      if(finished!=null && !r.discarded) setKey(FIN, "cadlite_fin", finished, 1);
       if(r.discarded){ toast("Under 30 seconds, not recorded."); return; }
       if(r.none || !r.mins || !snap.block) return;
       var total=totalToday({on:false}, Date.now());
-      setUndo({text:"Stopped "+snap.s.plan+" · "+hmin(r.mins)+(r.left ? " (it was left running)" : "")+" · "+hmin(total)+" today", expect:null,
-               run:function(){ return reopen(snap); }});
+      setUndo({text:(done ? "Done ✓ " : "Stopped ")+snap.s.plan+" · "+hmin(r.mins)+(r.left ? " (it was left running)" : "")+" · "+hmin(total)+" today", expect:null,
+               run:function(){ if(finished!=null) setKey(FIN, "cadlite_fin", finished, null); return reopen(snap); }});
     });
   }
   function discardTap(){
@@ -1706,7 +1886,7 @@
     act(async function(){
       var snap=snapshot(), was = snap.on && snap.s.taskId===t.id && (seen==null || rid(st.active_block_id)===rid(seen)), r=null;
       if(was) r=await stopNow(at, snap);
-      var dtag=(t.tag||"").replace(/^sdd\|/, "sd|");                 // un-ticked earlier and ticked again: a plain tick once more
+      var dtag=(t.tag||"").replace(/^sd[dm]\|/, "sd|");                 // un-ticked earlier and ticked again: a plain tick once more
       ok(await dbUpd("tasks", {status:"done", completed_at:at.toISOString(), tag:dtag}, {id:t.id}));
       MIRROR.done_today=[{id:t.id, name:t.name, tag:dtag, completed_at:at.toISOString()}].concat((MIRROR.done_today||[]).filter(function(x){ return x.id!==t.id; }));
       saveMirror();
@@ -1719,7 +1899,7 @@
   }
   async function reopenRow(t){
     var parts=(t.tag||"").split("|");
-    var tag = (parts[0]==="sd" || parts[0]==="sdd") ? "sdd|"+parts.slice(1).join("|") : t.tag;   // an OPEN "sdd|" row: should_mirror.py puts the item back on the list
+    var tag = (parts[0]==="sd" || parts[0]==="sdd" || parts[0]==="sdm") ? "sdd|"+parts.slice(1).join("|") : t.tag;   // an OPEN "sdd|" row: should_mirror.py puts the item back on the list
     ok(await dbUpd("tasks", {status:"open", completed_at:null, tag:tag}, {id:t.id}));
     MIRROR.done_today=(MIRROR.done_today||[]).filter(function(x){ return x.id!==t.id; });
     var row=(MIRROR.tasks||[]).filter(function(x){ return x.id===t.id; })[0];
@@ -1728,6 +1908,201 @@
     saveMirror();
   }
   function reopenTask(t){ act(async function(){ await reopenRow(t); toast("Back on the list: "+labelOf(t)); await refreshExt(true); }); }
+  // ---------------- changes to the list, typed here ----------------
+  // The Should Do file on the Mac stays the one source. A new item goes up as "sdq|", a change as "sdm|";
+  // should_mirror.py takes them in, usually within a minute, and hands the row back as "sd|".
+  function rowNow(t){ return (MIRROR.tasks||[]).filter(function(x){ return rid(x.id)===rid(t.id); })[0]||t; }
+  function addItem(a){
+    act(async function(){
+      var row={name:a.text.replace(/\|/g,"/"), status:"open", tag:["sdq", a.band, "", a.due||"", a.dot==="personal"?"🏠":"👖", ""].join("|")};
+      var t=must(await dbIns("tasks", row));
+      setUndo({text:"Added to "+cap(a.band)+": "+a.text+(a.due ? " · due "+BRAIN.sayDay(a.due, Date.now()) : ""), run:async function(){ await dropRow(t); }});
+    });
+  }
+  async function dropRow(t){                        // an item the list has not taken in yet simply goes; otherwise the list is asked to drop it
+    var now=rowNow(t), m=sd(now);
+    if(!offlineNow()){ try{ var q=await SB.from("tasks").select("id,tag").eq("id", rid(t.id)).maybeSingle(); if(q.data) m=sd(q.data)||m; }catch(e){} }
+    if(!m || m.prefix==="sdq") ok(await dbDel("tasks", {id:t.id}));
+    else ok(await dbUpd("tasks", {tag:sdTag(m,{prefix:"sdm", band:"drop"}), priority:null}, {id:t.id}));
+  }
+  function changeItems(L, ch, said){
+    act(async function(){
+      var was=[];
+      for(var i=0;i<L.length;i++){
+        var t=rowNow(L[i]), m=sd(t);
+        if(!offlineNow()){                           // the list may have changed this row a moment ago: only what was typed here may win
+          var q=null; try{ q=await SB.from("tasks").select("*").eq("id", rid(t.id)).maybeSingle(); }catch(e){}
+          if(q && q.data && q.data.status==="open"){ t=q.data; m=sd(t)||m; }
+          else if(q && !q.error){ elsewhere(); continue; }
+        }
+        if(!m) continue;
+        was.push({id:t.id, tag:t.tag, priority:t.priority});
+        if(ch.band==="drop" && m.prefix==="sdq"){ was[was.length-1].gone=JSON.parse(JSON.stringify(t)); ok(await dbDel("tasks", {id:t.id})); continue; }
+        ok(await dbUpd("tasks", {tag:sdTag(m, Object.assign({prefix:m.prefix==="sdq"?"sdq":"sdm"}, ch)), priority:null}, {id:t.id}));
+      }
+      if(!was.length) return;
+      setUndo({text:said, run:async function(){
+        for(var j=0;j<was.length;j++){ var w=was[j];
+          if(w.gone){ var g=w.gone; delete g.id; delete g.user_id; must(await dbIns("tasks", g)); continue; }
+          var o=sd({tag:w.tag}); if(o.prefix!=="sdq") o.prefix="sdm";                 // say it as a change again: the list may have taken the first one in
+          ok(await dbUpd("tasks", {tag:sdTag(o), priority:w.priority}, {id:w.id}));
+        }
+      }});
+    });
+  }
+  function doneMany(L){
+    if(L.length===1) return doneTask(L[0]);
+    var at=new Date(), s0=status(), mine=s0.on && L.some(function(t){ return t.id===s0.taskId; });
+    L.forEach(function(t){ HIDE[t.id]=1; }); if(mine) OPT={on:false}; render();
+    act(async function(){
+      var snap=snapshot(), r=null; if(mine && snap.on) r=await stopNow(at, snap);
+      for(var i=0;i<L.length;i++){ var t=L[i], tag=(t.tag||"").replace(/^sd[dm]\|/, "sd|");
+        ok(await dbUpd("tasks", {status:"done", completed_at:at.toISOString(), tag:tag}, {id:t.id}));
+        MIRROR.done_today=[{id:t.id, name:t.name, tag:tag, completed_at:at.toISOString()}].concat((MIRROR.done_today||[]).filter(function(x){ return x.id!==t.id; })); }
+      saveMirror();
+      setUndo({text:"Done ✓ "+L.map(labelOf).join(", ")+" · "+doneToday().length+" done today", run:async function(){
+        for(var i=0;i<L.length;i++) await reopenRow(L[i]); if(r && r.mins && snap.block) await reopen(snap); }});
+    });
+  }
+  function skipNow(key, title){
+    var until=Date.now()+2*3600000; setKey(SKIP, "cadlite_skip", key, until);
+    setUndo({text:"Skipped "+title+" until "+hm(until), run:async function(){ setKey(SKIP, "cadlite_skip", key, null); }});
+    render();
+  }
+  async function saveSwitch(k, v){                  // read by helper.py on the Mac, once a minute
+    var sw=Object.assign({nudge:true, mac:true}, MIRROR.sw||{}); sw[k]=v; MIRROR.sw=sw; saveMirror(); drawSettings();
+    act(async function(){
+      var body={name:JSON.stringify({v:1, nudge:sw.nudge, mac:sw.mac})}, id=(MIRROR.sw||{}).id;
+      if(id==null && !offlineNow()){ var q=await SB.from("tasks").select("id").eq("tag","sdmeta|switches").limit(1); if(q.data && q.data[0]) id=q.data[0].id; }
+      if(id!=null) ok(await dbUpd("tasks", body, {id:id}));
+      else { var n=must(await dbIns("tasks", {name:body.name, tag:"sdmeta|switches", status:"done", completed_at:"2000-01-01T00:00:00Z"})); id=n.id; MIRROR.tasks=(MIRROR.tasks||[]).filter(function(x){ return x.id!==n.id; }); }
+      MIRROR.sw.id=id; saveMirror();
+    });
+  }
+  // The task's Claude session, on the Mac only: a phone has none of these sessions.
+  function onMac(){ return /Mac/.test(navigator.platform||navigator.userAgent||"") && !(navigator.maxTouchPoints>1) && !!(window.matchMedia && window.matchMedia("(pointer:fine)").matches); }
+  function openSession(id, asked){
+    if(!/^local_[0-9a-f-]{8,40}$/i.test(id||"")) return false;
+    if(!asked && !prefs.open) return false;
+    if(!onMac()){ if(asked) toast("Claude sessions open on the Mac only."); return false; }
+    var url="claude://claude.ai/epitaxy/"+id;
+    try{ if(EMBEDDED && window.parent && typeof window.parent.limitlessOpen==="function") window.parent.limitlessOpen(url); else location.href=url; }catch(e){ return false; }
+    return true;
+  }
+
+  // ---------------- the first layer and the rest ----------------
+  var DEEP=false, HIDDEN_AT=0;
+  function setDeep(on){
+    on=!!on; if(DEEP===on) return;
+    DEEP=on; document.documentElement.classList.toggle("deep", on);
+    try{ $("nowCard").classList.remove("more"); }catch(e){}
+    if(!on){ try{ window.scrollTo(0,0); $("colMain").scrollTop=0; }catch(e){} }
+    if(st && UID) render();
+    if(on) refreshExt();
+  }
+  function openPanel(name){
+    if(name==="settings") return openSettings();
+    if(name==="help") return openHelp();
+    if(name==="sound"){ var u=ui(); if(u) u.mixer(); else toast("The sound mixer is part of Limitless."); return; }
+    if(name==="close"){ closeAnswer(); return setDeep(false); }
+    setDeep(true);
+    if(name==="plan" || name==="record"){ prefs.tab=name; savePrefs(); render(); }
+    var to={list:"listSec", plan:"tabPlan", record:"tabRecord", habits:"dailySec"}[name];
+    if(name==="habits" && $("dailySec").classList.contains("hidden")) toast("Every daily goal is met. They come back tomorrow.");
+    try{ if(name!=="list") $(to).scrollIntoView({block:"start", behavior:"auto"}); }catch(e){}
+  }
+  function ui(){ try{ return EMBEDDED && window.parent.limitlessUI || null; }catch(e){ return null; } }
+
+  // ---------------- the box ----------------
+  // Every keystroke is read by BRAIN.parse, and what Return will do is written out before it is pressed.
+  var READS=[], SEL=0, STAYS=window.matchMedia && window.matchMedia("(pointer:fine)").matches && !(navigator.maxTouchPoints>1);
+  function boxCtx(){
+    var now=Date.now(), s=status(now), P=plan(), L=listTasks(), sg=s.on?null:suggestion(now,P,L), n=nextUp(s,now,P,L,sg), c=brainCtx(now,P,L,s), last=null;
+    blocksAll().forEach(function(b){ if(b.status==="logged" && !isAuto(b) && (!last || ms(b.logged_at)>ms(last.logged_at))) last=b; });
+    c.primary = sg && sg.kind!=="break" ? sg.title : null; c.sg=sg; c.next = n && !n.brk ? n.title : null; c.nx=n;
+    c.last = last ? {title:last.planned, item:last.task_id ? c.items.filter(function(i){ return i.id===last.task_id; })[0]||null : null} : null;
+    return c;
+  }
+  function readBox(){
+    var v=$("plan").value; READS = v.trim() ? BRAIN.parse(v, boxCtx()).slice(0,4) : []; SEL=0; drawHints();
+  }
+  function drawHints(){
+    var box=$("hints"); box.textContent=""; box.classList.toggle("hidden", !READS.length);
+    READS.forEach(function(x, i){
+      var b=el("button", (i===SEL?"sel":"")+(x.do==="none"?" no":"")); b.type="button"; b.tabIndex=-1;
+      b.appendChild(el("span","s",x.say));
+      if(STAYS && x.do!=="none") b.appendChild(el("span","h", i===SEL ? "Return" : i===1 && SEL===0 ? "Shift Return" : ""));
+      b.addEventListener("click", function(){ runRead(READS[i]); });
+      box.appendChild(b);
+    });
+    if(READS[SEL]) $("hints").setAttribute("aria-label", READS[SEL].say);
+  }
+  function clearBox(){ try{ $("plan").value=""; READS=[]; SEL=0; drawHints(); }catch(e){} }
+  function focusBox(){                               // on a Mac the box is ready to type in; on a phone it would throw up the keyboard
+    if(!STAYS || DEEP || topSheet() || !UID) return;    // with the list open, number keys belong to the list
+    var a=document.activeElement; if(a && a!==document.body && a!==$("plan")) return;
+    try{ $("plan").focus({preventScroll:true}); }catch(e){}
+  }
+  window.limitlessFocusBox=function(){ focusBox(); };
+  function submitBox(alt){
+    if(!$("plan").value.trim()){                     // an empty box: Return is the one button
+      var c=boxCtx(); if(!status().on && c.sg && c.sg.kind!=="break") startTap(c.sg); return; }
+    readBoxIfStale(); runRead(READS[alt && READS.length>1 ? 1 : SEL]);
+  }
+  var READFOR="";
+  function readBoxIfStale(){ if(READFOR!==$("plan").value || !READS.length){ readBox(); READFOR=$("plan").value; } }
+  function runRead(x){
+    if(!x) return;
+    if(x.do==="none"){ say(x.say); return; }         // keep what was typed: it only needs a small change
+    var tasks=(x.items||(x.item?[x.item]:[])).map(function(i){ return i.task; }), now=Date.now();
+    clearBox(); if(!STAYS) $("plan").blur();
+    if(x.do!=="ask" && x.do!=="find") closeAnswer();
+    switch(x.do){
+      case "start": startTap(x.item ? {title:labelOf(x.item.task), task:x.item.task, taskId:x.item.id, link:x.item.link, at:x.at, target:x.target} : {title:x.title, at:x.at, target:x.target}); break;
+      case "primary": var c=boxCtx(); if(c.sg) startTap(Object.assign({}, c.sg, {at:x.at, target:x.target})); break;
+      case "next": var n=boxCtx().nx; if(n) startTap(n); break;
+      case "stop": stopTap(x.at ? new Date(x.at) : undefined); break;
+      case "doneNow": doneNow(); break;
+      case "discard": discardTap(); break;
+      case "undo": if(UNDO) undoTap(); else toast("Nothing to undo."); break;
+      case "skip": var g=boxCtx().sg; if(g && g.key) skipNow(g.key, g.title); else toast(status().on ? "The clock is running. Type \u201cnext\u201d to switch." : "Nothing to skip."); break;
+      case "done": doneMany(tasks); break;
+      case "add": addItem(x); break;
+      case "log": addEntry(x.title, x.s, x.e); break;
+      case "move": changeItems(tasks, {band:x.band}, "Moved to "+cap(x.band)+": "+tasks.map(labelOf).join(", ")); break;
+      case "due": changeItems(tasks, {due:x.due}, x.due ? "Due "+BRAIN.sayDay(x.due, now)+": "+tasks.map(labelOf).join(", ") : "No due date: "+tasks.map(labelOf).join(", ")); break;
+      case "drop": changeItems(tasks, {band:"drop"}, "Off the list: "+tasks.map(labelOf).join(", ")); break;
+      case "open": openSession(x.item.link, true); break;
+      case "panel": openPanel(x.name); break;
+      case "set": if(x.key==="theme"){ prefs.theme=x.val; savePrefs(); applyTheme(); } else { var u=ui(); if(u) u.follow(x.val); else toast("The focus sound is part of Limitless."); } break;
+      case "ask": case "find": answer(x.q, x.do); break;
+    }
+  }
+  async function answer(q, how){
+    readHist();
+    if(!HIST || Date.now()-HIST.at>6*3600000){ showAnswer({head:"Looking\u2026", rows:[], foot:""}); await loadHist(false); }
+    var now=Date.now(), c=brainCtx(now, MIRROR.plan_blocks||[], listTasks(), status(now)), a=how==="find" ? BRAIN.find(q, c) : BRAIN.ask(q, c);
+    if(!a) a={head:"That is not something your record can answer", rows:[["how long do UPS runs take"],["what did I do yesterday"],["when did I last go to the gym"],["what is due this week"]].map(function(x){ return {k:x[0], v:"", ask:x[0]}; }), foot:"These it can."};
+    if(!HIST) a.foot=(a.foot?a.foot+" ":"")+"Only the last seven days are on this device; it needs a connection for the rest.";
+    showAnswer(a);
+  }
+  function showAnswer(a){
+    var box=$("answer"); box.textContent=""; box.classList.remove("hidden");
+    var h=el("div","ah"); h.appendChild(el("div",null,a.head)); h.appendChild(btn("quiet","Close",function(){ closeAnswer(); focusBox(); },"Close the answer")); box.appendChild(h);
+    a.rows.forEach(function(r){
+      var tap=r.ask || r.item, e=el(tap?"button":"div","ar"); if(tap) e.type="button";
+      e.appendChild(el("span",null,r.k)); e.appendChild(el("span",null,r.v||""));
+      if(tap) e.addEventListener("click", function(){ if(r.ask) answer(r.ask,"ask"); else { closeAnswer(); startTap({title:labelOf(r.item.task), task:r.item.task, taskId:r.item.id, link:r.item.link}); } });
+      box.appendChild(e);
+    });
+    if(a.day){ var nav=el("div","an"), k=BRAIN.keyOf(new Date());
+      nav.appendChild(btn("", "‹ Day before", function(){ answer("what did I do "+BRAIN.addDays(a.day,-1),"ask"); }));
+      if(a.day<k) nav.appendChild(btn("", "Day after ›", function(){ answer("what did I do "+BRAIN.addDays(a.day,1),"ask"); }));
+      box.appendChild(nav); }
+    if(a.foot) box.appendChild(el("div","af",a.foot));
+    say(a.head);
+  }
+  function closeAnswer(){ $("answer").classList.add("hidden"); $("answer").textContent=""; }
   function undoTap(){
     var u=UNDO; if(!u || PENDING>0) return;           // never while something newer is still saving
     act(async function(){
@@ -1850,6 +2225,16 @@
     }
     openSheet("entrySheet", mode==="start" ? "eStart" : "eName");
   }
+  function addEntry(name, a, b){                     // time already spent
+      var mins=Math.max(1, Math.round((b-a)/60000)), sIso=new Date(a).toISOString(), eIso=new Date(b).toISOString();
+      act(async function(){
+        var ses=must(await dbIns("sessions", {started_at:sIso, ended_at:eIso, interval_min:mins}));
+        var blk=must(await dbIns("blocks", {session_id:ses.id, block_index:1, planned:cap(name), actual:cap(name), status:"logged",
+          planned_at:sIso, due_at:sIso, logged_at:eIso, interval_min:mins, mode:"stopwatch", meta:"added"}));
+        setUndo({text:"Added "+cap(name)+" · "+hmin(mins)+(dayKeyOf(new Date(a))!==DAY ? " (yesterday)" : ""), run:async function(){ ok(await dbDel("blocks", {id:blk.id})); ok(await dbDel("sessions", {id:ses.id})); }});
+        await refreshExt(true);
+      });
+  }
   function saveEntry(ev){
     ev.preventDefault();
     var E=ENTRY, now=Date.now(), err=$("eErr"); if(!E) return;
@@ -1895,17 +2280,10 @@
       if(b>now+60000){ err.textContent="The end cannot be in the future."; return; }
       if(b-a<60000){ err.textContent="The end has to be after the start."; return; }
       if(b-a>16*3600000){ err.textContent="That is more than 16 hours. Check the times."; return; }
-      var mins=Math.max(1, Math.round((b-a)/60000)), sIso=new Date(a).toISOString(), eIso=new Date(b).toISOString();
-      closeSheet("entrySheet");
-      act(async function(){
-        var ses=must(await dbIns("sessions", {started_at:sIso, ended_at:eIso, interval_min:mins}));
-        var blk=must(await dbIns("blocks", {session_id:ses.id, block_index:1, planned:cap(name), actual:cap(name), status:"logged",
-          planned_at:sIso, due_at:sIso, logged_at:eIso, interval_min:mins, mode:"stopwatch", meta:"added"}));
-        setUndo({text:"Added "+cap(name)+" · "+hmin(mins)+(dayKeyOf(new Date(a))!==DAY ? " (yesterday)" : ""), run:async function(){ ok(await dbDel("blocks", {id:blk.id})); ok(await dbDel("sessions", {id:ses.id})); }});
-        await refreshExt(true);
-      });
+      closeSheet("entrySheet"); addEntry(name, a, b);
       return;
     }
+
     var old=E.row, patch={planned:name, actual:name};
     if((old.notes||"").indexOf("left running")===0) patch.notes=null;     // you looked at it: it is yours now
     if($("eStart").value!==E.pre.s || $("eEnd").value!==E.pre.e){          // only touch the times if a time was changed
@@ -1948,7 +2326,10 @@
   function segSet(id, attr, val){ [].forEach.call($(id).querySelectorAll("button"), function(b){ b.setAttribute("aria-pressed", String(b.getAttribute(attr))===String(val) ? "true":"false"); }); }
   function drawSettings(){
     segSet("themeSeg","data-theme",prefs.theme); segSet("soundSeg","data-sound",prefs.sound?1:0);
-    segSet("chimeSeg","data-chime",prefs.chime); segSet("keysSeg","data-keys",prefs.keys?1:0);
+    segSet("chimeSeg","data-chime",prefs.chime); segSet("keysSeg","data-keys",prefs.keys?1:0); segSet("openSeg","data-open",prefs.open?1:0);
+    var sw=MIRROR.sw||{nudge:true, mac:true}, mine=onList(); segSet("macSeg","data-mac",sw.mac!==false?1:0); segSet("nudgeSeg","data-nudge",sw.nudge!==false?1:0);
+    $("macOpt").classList.toggle("hidden", !mine); $("nudgeOpt").classList.toggle("hidden", !mine); $("openOpt").classList.toggle("hidden", !mine || !onMac());
+    $("shellOpt").classList.toggle("hidden", !ui()); if(mine) $("versionOpt").classList.add("hidden");       // Classic is retired where the Should Do list is
     var box=$("rtList"); box.textContent="";
     prefs.routines.forEach(function(r, i){
       var row=el("div","rt");
@@ -1962,10 +2343,13 @@
     });
     $("rtAdd").classList.toggle("hidden", prefs.routines.length>=4);
   }
+  function onList(){ var y=(MIRROR.tasks||[]).some(function(t){ return !!sd(t); }) || Object.keys(meta().links).length>0; if(y) try{ localStorage.setItem("ll_onlist","1"); }catch(e){} return y; }
+  window.limitlessOnList=function(){ return onList(); };
   function openSettings(){ drawSettings(); openSheet("settings"); }
   function openHelp(){
     var P=plan(), L=listTasks(), now=Date.now(), last=null;
     blocksAll().forEach(function(b){ if(isAuto(b) && (!last || ms(b.logged_at)>ms(last.logged_at))) last=b; });
+    if(!$("helpEx").firstChild) BRAIN.EXAMPLES.forEach(function(x){ var row=el("div","row"), m=el("div","main"), tx=el("span","tx"); tx.appendChild(el("span","a",x[0])); tx.appendChild(el("span","b",x[1])); m.appendChild(tx); row.appendChild(m); $("helpEx").appendChild(row); });
     $("hPlan").textContent = P.length ? "Right now: "+P.length+" blocks for today." : "Right now: no plan has arrived for today.";
     $("hList").textContent = "Right now: "+L.length+" item"+(L.length===1?"":"s")+" showing.";
     $("hAuto").textContent = last ? "Latest: \u201c"+last.planned+"\u201d until "+hm(last.logged_at)+"." : "Nothing logged from Claude yet today.";
@@ -1985,11 +2369,22 @@
   });
   $("elseForm").addEventListener("submit", function(e){
     e.preventDefault();
-    var v=$("plan").value.trim(); if(!v) return;
-    var L=listTasks(), k=norm(v), t=L.filter(function(x){ return norm(labelOf(x))===k || norm(x.name)===k; })[0];   // exact match only: "email" never grabs a longer task
-    $("plan").value=""; $("plan").blur();
-    if(t) startTap({title:labelOf(t), task:t, taskId:t.id}); else startTap({title:cap(v)});
+    submitBox(false);
   });
+  $("plan").addEventListener("input", function(){ READFOR=$("plan").value; readBox(); });
+  $("plan").addEventListener("keydown", function(e){
+    if(e.isComposing) return;
+    if(e.key==="Enter"){ e.preventDefault(); if(!e.repeat) submitBox(e.shiftKey); }
+    else if((e.key==="ArrowDown" || e.key==="ArrowUp") && READS.length>1){ e.preventDefault(); SEL=(SEL+(e.key==="ArrowDown"?1:READS.length-1))%READS.length; drawHints(); }
+    else if((e.metaKey||e.ctrlKey) && !e.shiftKey && (e.key==="z"||e.key==="Z") && !$("plan").value && UNDO){ e.preventDefault(); undoTap(); }
+  });
+  $("nowMin").addEventListener("click", function(){ $("nowCard").classList.toggle("more"); render(); });
+  $("lessLink").addEventListener("click", function(){ setDeep(false); focusBox(); });
+  $("soundLink").addEventListener("click", function(){ openPanel("sound"); });
+  $("shellSet").addEventListener("click", function(){ var u=ui(); if(u){ closeSheet("settings"); u.settings(); } });
+  $("openSeg").addEventListener("click", function(e){ var b=e.target.closest("button[data-open]"); if(!b) return; prefs.open=b.dataset.open==="1"; savePrefs(); drawSettings(); });
+  $("macSeg").addEventListener("click", function(e){ var b=e.target.closest("button[data-mac]"); if(b) saveSwitch("mac", b.dataset.mac==="1"); });
+  $("nudgeSeg").addEventListener("click", function(e){ var b=e.target.closest("button[data-nudge]"); if(b) saveSwitch("nudge", b.dataset.nudge==="1"); });
   $("undoBtn").addEventListener("click", undoTap);
   $("autoLine").addEventListener("click", openRecord);
   $("dockStop").addEventListener("click", function(){ stopTap(); });
@@ -1999,8 +2394,8 @@
   $("entryForm").addEventListener("submit", saveEntry);
   $("eCancel").addEventListener("click", function(){ closeSheet("entrySheet"); });
   $("eDelete").addEventListener("click", deleteEntry);
-  ["helpBtn","helpLink"].forEach(function(id){ $(id).addEventListener("click", openHelp); });
-  ["gearBtn","gearLink"].forEach(function(id){ $(id).addEventListener("click", openSettings); });
+  $("helpLink").addEventListener("click", openHelp);
+  $("gearLink").addEventListener("click", openSettings);
   $("helpDone").addEventListener("click", function(){ closeSheet("help"); });
   $("setDone").addEventListener("click", function(){ closeSheet("settings"); });
   $("vFull").addEventListener("click", function(){ switchVersion("full"); });
@@ -2023,7 +2418,12 @@
 
   // keyboard: only when you are not typing, and only if shortcuts are on
   document.addEventListener("keydown", function(e){
-    if(e.key==="Escape"){ var ts=topSheet(); if(ts){ closeSheet(ts); e.preventDefault(); } return; }
+    if(e.key==="Escape"){                                              // the top thing closes, one press at a time
+      var ts=topSheet(); if(ts){ closeSheet(ts); e.preventDefault(); return; }
+      if($("plan").value){ clearBox(); e.preventDefault(); return; }
+      if(!$("answer").classList.contains("hidden")){ closeAnswer(); focusBox(); e.preventDefault(); return; }
+      if(DEEP){ setDeep(false); focusBox(); e.preventDefault(); }
+      return; }
     var tg=e.target, typing = tg && (tg.tagName==="INPUT" || tg.tagName==="TEXTAREA" || tg.tagName==="SELECT" || tg.isContentEditable);
     if((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && (e.key==="z" || e.key==="Z") && !typing && UNDO && !topSheet()){ e.preventDefault(); undoTap(); return; }
     if(typing || e.repeat || e.metaKey || e.ctrlKey || e.altKey || !prefs.keys || topSheet() || !st || $("app").classList.contains("hidden")) return;
@@ -2033,19 +2433,21 @@
     else if(k==="d" || k==="D"){ if(s.on && s.taskId){ var t=taskById(s.taskId); if(t && sd(t)){ e.preventDefault(); doneTask(t); } } }
     else if(k==="n" || k==="N"){ var n=nextUp(s, now, P, L, s.on?null:suggestion(now,P,L)); if(n && !n.brk){ e.preventDefault(); startTap(n); } }
     else if(k>="1" && k<="9"){ var it=L.filter(function(x){ return x.priority===+k; })[0];      // the number shown on the row
-      if(it && !(s.on && s.taskId===it.id)){ e.preventDefault(); startTap({title:labelOf(it), task:it, taskId:it.id}); } }
+      if(it && !(s.on && s.taskId===it.id)){ e.preventDefault(); startTap({title:labelOf(it), task:it, taskId:it.id, link:meta().links[sd(it).id]}); } }
     else if(k==="/"){ e.preventDefault(); $("plan").focus(); }
     else if(k==="?"){ e.preventDefault(); openHelp(); }
   });
 
   // coming back to the app: catch up at once (R11)
-  function wake(){ if(!UID || !st) return; refresh(); refreshExt(); try{ if(SWREG) SWREG.update(); }catch(e){} unlockAudioQuiet(); }
+  function wake(){ if(!UID || !st) return; if(DEEP && HIDDEN_AT && Date.now()-HIDDEN_AT>10*60000) setDeep(false);   // back after a while: start from the task
+    refresh(); refreshExt(); focusBox(); try{ if(SWREG) SWREG.update(); }catch(e){} unlockAudioQuiet(); }
   function unlockAudioQuiet(){ try{ if(audioCtx && prefs.sound && audioCtx.state!=="running") audioCtx.resume(); }catch(e){} }
-  document.addEventListener("visibilitychange", function(){ if(!document.hidden) wake(); else { try{ saveMirror(); saveOB(); }catch(e){} } });
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) wake(); else { HIDDEN_AT=Date.now(); try{ saveMirror(); saveOB(); }catch(e){} } });
   window.addEventListener("pageshow", function(e){ if(e.persisted) wake(); });
   window.addEventListener("online", function(){ obBadge(); drainOutbox().then(function(){ if(!OB.ops.length){ refresh(); refreshExt(); } }); });
   window.addEventListener("offline", obBadge);
   window.addEventListener("resize", function(){ if(st) render(); });
+  window.addEventListener("focus", function(){ focusBox(); });
   window.addEventListener("scroll", function(){ if(st && UNDO) drawUndo(); }, {passive:true});
 
   var SWREG=null, NEWVER=false;

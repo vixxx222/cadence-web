@@ -1,9 +1,9 @@
 // Cadence Lite service worker — installable + openable offline.
 // Network-FIRST for the page so a deploy is never stuck behind a cached copy;
 // cache is the offline fallback. Supabase is never cached (always live).
-const CACHE = "cadence-lite-v9";
+const CACHE = "cadence-lite-v10";
 const SHELL = [
-  "./", "./index.html", "./manifest.webmanifest",
+  "./", "./index.html", "./brain.js?v=10", "./manifest.webmanifest",
   "./icon-192.png", "./icon-512.png",
   "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
 ];

@@ -64,9 +64,14 @@
   @media (pointer:fine){ .fbtn{min-width:36px;min-height:30px} }
   .fbtn:hover,.fbtn.open{color:var(--ink)}
   .fbtn.open{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  /* since 2026-12-28 the task pane is the whole first screen: no bar and no corner button over it. Sound and
+     settings are reached from inside (type "sound", or the links under the list). The button comes back
+     only while the mixer covers the tasks, or in the Classic view, which has no way in of its own. */
+  body.simple .bar{display:none}
+  body.simple.mixer .fbtn{display:block}
   @media (max-width:759px), (max-height:519px){
     .bar{display:none}
-    .fbtn{display:block}
+    body:not(.simple) .fbtn{display:block}
     /* no bar here, and a pane cannot see the notch or the home indicator itself (WebKit gives an
        iframe env() = 0), so the shell keeps the panes clear of both */
     .stage{margin:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -136,7 +141,7 @@
 <div id="set">
   <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="setH">
     <h3 id="setH" tabindex="-1">Limitless</h3>
-    <div class="opt">
+    <div class="opt" id="viewOpt">
       <span class="lab">View<span class="sub">Simple: what you're on, what's next, your Should Do list, today. Classic: the old full Cadence.</span></span>
       <div class="seg"><button id="vSimple">Simple</button><button id="vClassic">Classic</button></div>
     </div>
@@ -152,8 +157,8 @@
     </div>
     <div class="links">
       <button id="openMixer">♪ Sound mixer</button>
-      <button id="openHelp">How Cadence works</button>
-      <button id="openTimerSet">Cadence settings</button>
+      <button id="openHelp">What you can type</button>
+      <button id="openTimerSet">Task settings</button>
     </div>
     <button class="done" id="setDone">Done</button>
   </div>
@@ -167,12 +172,28 @@
   var PREF = {
     // "simple" (the tasks-first view, Lite) is the default since 2026-11-16;
     // the old ll_timer / ll_open keys are ignored on purpose
-    get view(){ try{ return localStorage.getItem("ll_view") === "classic" ? "classic" : "simple"; }catch(e){ return "simple"; } },
+    // Classic is retired for an account that has the Should Do list (the task pane marks that); others keep the choice
+    get view(){ try{ return localStorage.getItem("ll_view") === "classic" && !onList() ? "classic" : "simple"; }catch(e){ return "simple"; } },
     set view(v){ try{ localStorage.setItem("ll_view", v); }catch(e){} },
     get follow(){ try{ return localStorage.getItem("ll_follow") !== "off"; }catch(e){ return true; } },
     set follow(v){ try{ localStorage.setItem("ll_follow", v ? "on" : "off"); }catch(e){} },
     get preset(){ try{ return localStorage.getItem("ll_follow_preset") || "focus"; }catch(e){ return "focus"; } },
     set preset(v){ try{ localStorage.setItem("ll_follow_preset", v); }catch(e){} }
+  };
+
+  function onList(){ try{ return localStorage.getItem("ll_onlist") === "1"; }catch(e){ return false; } }
+
+  // ---- what the task pane may ask of the shell ----
+  // Called from inside a tap in the pane. The link goes to the app that owns it (the Claude desktop app);
+  // the page itself stays where it is.
+  window.limitlessOpen = function(url){
+    if(!/^claude:\/\/claude\.ai\/epitaxy\/local_[0-9a-f-]+$/i.test(url || "")) return;
+    var a = document.createElement("a"); a.href = url; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove();
+  };
+  window.limitlessUI = {
+    mixer: function(){ showSound(true); },
+    settings: function(){ openSet(); },
+    follow: function(on){ $(on ? "fOn" : "fOff").click(); }
   };
 
   // ---- audio: the shell owns the one AudioContext ----
@@ -233,6 +254,7 @@
   function loadView(v, force){
     var f = $("paneFocus");
     if(force || !f.getAttribute("src")) f.setAttribute("src", viewSrc(v));
+    document.body.classList.toggle("simple", v !== "classic");
     press($("vSimple"), v === "simple");
     press($("vClassic"), v === "classic");
   }
@@ -249,6 +271,7 @@
   function showSound(on){
     var was = SOUND_OPEN;
     SOUND_OPEN = !!on;
+    document.body.classList.toggle("mixer", SOUND_OPEN);
     $("paneFocus").classList.toggle("on", !SOUND_OPEN);
     $("paneSound").classList.toggle("on", SOUND_OPEN);
     // the pane you cannot see must not take Tab focus or be read out (it keeps running)
@@ -267,6 +290,7 @@
   var SET_OPENER = null;
   function openSet(){
     SET_OPENER = document.activeElement;
+    $("viewOpt").style.display = onList() ? "none" : "";
     $("set").classList.add("on");
     try{ document.querySelector(".bar").inert = true; document.querySelector(".stage").inert = true; $("fBtn").inert = true; $("setH").focus({preventScroll:true}); }catch(e){}
   }
@@ -409,7 +433,13 @@
   }
   document.addEventListener("keydown", function(e){ shellKeys(e); });
 
-  $("paneFocus").addEventListener("load", function(){ hookGestures($("paneFocus")); });
+  $("paneFocus").addEventListener("load", function(){ hookGestures($("paneFocus")); toBox(); });
+  // coming forward (the hotkey, the Dock): the box in the task pane is ready to type in
+  function toBox(){
+    if(SOUND_OPEN || $("set").classList.contains("on")) return;
+    try{ var w = $("paneFocus").contentWindow; if(document.hasFocus()) w.focus(); if(typeof w.limitlessFocusBox === "function") w.limitlessFocusBox(); }catch(e){}
+  }
+  window.addEventListener("focus", function(){ setTimeout(toBox, 0); });
   $("paneSound").addEventListener("load", function(){ hookGestures($("paneSound")); });
   // coming back to the app: revive a context the system suspended meanwhile
   document.addEventListener("visibilitychange", function(){
